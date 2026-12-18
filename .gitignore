@@ -1,0 +1,12 @@
+# Kaggle competition data files (download from competition page)
+*.csv
+!audit_outputs/*.csv
+
+# Large notebook outputs
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# OS files
+.DS_Store
+Thumbs.db
