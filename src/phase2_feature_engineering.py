@@ -172,8 +172,12 @@ def compute_kinematic_features(df, time_col='time', x_col='x', y_col='y',
     coord_angles = np.where(coord_angles < 0, coord_angles + 360, coord_angles)
 
     # Circular difference: min(|a-b|, 360-|a-b|)
+    # np.diff(coord_angles) has length n-2, but high_speed_mask and
+    # abnormal_dt_mask have length n-1. Pad dir_diff with a leading 0
+    # so all arrays align at length n-1.
     dir_diff = np.abs(np.diff(coord_angles))
     dir_diff = np.minimum(dir_diff, 360 - dir_diff)
+    dir_diff = np.concatenate([[0.0], dir_diff])  # length n-1
 
     # --- P0-03 FIX: Low-speed filtering ---
     # When speed is below threshold, direction is unreliable
