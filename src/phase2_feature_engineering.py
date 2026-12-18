@@ -1033,7 +1033,7 @@ teri_conditions['c2_drill_route_mapping'] = {
 }
 
 # P1-03 FIX: c3 — Year stability with equivalence testing
-n_equivalentD = year_stability_df.is_equivalent.sum()
+n_equivalent = year_stability_df.is_equivalent.sum()
 n_total = len(year_stability_df)
 teri_conditions['c3_year_stability'] = {
     'met': n_equivalent >= n_total * 0.5,
