@@ -611,7 +611,8 @@ print('\n=== TASK 8: TERI INDICATOR ===')
 teri_conditions = {}
 
 # Condition 1: ICC reliability — at least some features with ICC > 0.5
-icc_high = icc_df[(icc_df.icc != 'N/A') & (icc_df.icc > 0.5)]
+icc_numeric = pd.to_numeric(icc_df.icc, errors='coerce')
+icc_high = icc_df[icc_numeric > 0.5]
 teri_conditions['c1_icc_reliability'] = {
     'met': len(icc_high) >= 3,
     'evidence': f'{len(icc_high)} features with ICC > 0.5',
