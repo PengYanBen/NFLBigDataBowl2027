@@ -691,8 +691,11 @@ def compute_icc_one_way_random(df, feature, group_col='nfl_id'):
         return np.nan, n, N, np.nan, np.nan, {}
 
     # ICC(1,1): single measurement reliability
-    icc = (ms_between - ms_within) / (ms_between + (k_harmonic - 1) * ms_within) \
-        if (k_harmonic := len(k_i) / np.sum(1.0 / k_i)) > 0 else np.nan
+    k_harmonic = len(k_i) / np.sum(1.0 / k_i) if np.sum(1.0 / k_i) > 0 else 0
+    if k_harmonic > 0:
+        icc = (ms_between - ms_within) / (ms_between + (k_harmonic - 1) * ms_within)
+    else:
+        icc = np.nan
 
     # Confidence interval using F distribution (Shrout & Fleiss 1979)
     F = ms_between / ms_within if ms_within > 0 else np.nan
