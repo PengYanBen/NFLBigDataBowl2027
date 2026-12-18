@@ -360,10 +360,416 @@ print(f'Player-level features: {player_level.shape}')
 player_level.to_csv(OUT + 'player_level_features.csv', index=False)
 print('Saved player_level_features.csv')
 
-print('=== PHASE 2 FEATURE ENGINEERING COMPLETE ===')
-print(f'combine_te_features.csv: {len(combine_features)} attempts')
-print(f'nfl_te_route_features.csv: {len(nfl_features)} plays')
-print(f'player_level_features.csv: {len(player_level)} players')
-print(f'drill_route_mapping.csv: {len(drill_route_mapping)} mappings')
-print(f'icc_reliability.csv: {len(icc_df)} feature-drill combos')
+# ============================================================
+# TASK 5-8: MODELING, INCREMENTAL VALUE, TERI
+# ============================================================
+from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import r2_score, mean_absolute_error
+from sklearn.pipeline import Pipeline
+import json
+
+print('\n=== TASK 5: MODEL DEVELOPMENT ===')
+
+# Filter to players with separation data
+model_data = player_level[player_level.sep_mean.notna()].copy()
+print(f'Players with separation data: {len(model_data)}')
+
+# Define feature sets
+trad_features = ['forty', 'ten_yd_split', 'three_cone', 'short_shuttle',
+                 'combine_height', 'combine_weight', 'vertical', 'broad_jump']
+
+# Skill drill features: use columns from player_combine_pivot
+skill_cols = [c for c in player_level.columns
+              if any(d in c for d in ['CORNER_ROUTE', 'HOOK_ROUTE_RIGHT',
+                                       'WHEEL_ROUTE_LEFT', 'IN_ROUTE_LEFT',
+                                       'FLAT_ROUTE_LEFT', 'END_ZONE_FADE_RIGHT',
+                                       'GAUNTLET_DRILL', 'BLOCK_EXPLOSION',
+                                       'OVER_SHOULDER_ADJUST'])
+              and c != 'nfl_id' and c != 'draft_year']
+
+# NFL route features
+nfl_cols = [c for c in player_level.columns if c.startswith('nfl_')]
+
+print(f'Traditional features: {len(trad_features)}')
+print(f'Skill drill features: {len(skill_cols)}')
+print(f'NFL route features: {len(nfl_cols)}')
+
+# Prepare data for each model
+def prepare_model_data(df, feature_cols, target='sep_mean'):
+    X = df[feature_cols].copy()
+    y = df[target].copy()
+    # Drop rows with all NaN in features
+    valid = X.notna().any(axis=1) & y.notna()
+    return X[valid], y[valid], df[valid].nfl_id.values
+
+# Model A: Traditional Combine
+X_a, y_a, ids_a = prepare_model_data(model_data, trad_features)
+print(f'\nModel A (Traditional): {len(X_a)} players, {len(trad_features)} features')
+
+# Model B: Skill Drill
+X_b, y_b, ids_b = prepare_model_data(model_data, skill_cols)
+print(f'Model B (Skill Drill): {len(X_b)} players, {len(skill_cols)} features')
+
+# Model C: Combined (Traditional + Skill Drill)
+combined_features = trad_features + skill_cols
+X_c, y_c, ids_c = prepare_model_data(model_data, combined_features)
+print(f'Model C (Combined): {len(X_c)} players, {len(combined_features)} features')
+
+# Use the intersection of players across all models for fair comparison
+common_ids = set(ids_a) & set(ids_b) & set(ids_c)
+print(f'Common players across all models: {len(common_ids)}')
+
+# Filter to common players
+mask_a = np.isin(ids_a, list(common_ids))
+X_a, y_a, ids_a = X_a[mask_a], y_a[mask_a], ids_a[mask_a]
+mask_b = np.isin(ids_b, list(common_ids))
+X_b, y_b, ids_b = X_b[mask_b], y_b[mask_b], ids_b[mask_b]
+mask_c = np.isin(ids_c, list(common_ids))
+X_c, y_c, ids_c = X_c[mask_c], y_c[mask_c], ids_c[mask_c]
+
+print(f'After filtering to common: A={len(X_a)}, B={len(X_b)}, C={len(X_c)}')
+
+# ============================================================
+# TASK 6: STATISTICAL METHODS — Leave-One-Player-Out CV
+# ============================================================
+print('\n=== TASK 6: LEAVE-ONE-PLAYER-OUT CV ===')
+
+def lopo_cv(X, y, ids, model_type='linear', alpha=1.0):
+    """Leave-One-Player-Out Cross-Validation."""
+    unique_ids = np.unique(ids)
+    predictions = np.zeros(len(y))
+    actuals = np.zeros(len(y))
+    fold_results = []
+
+    for i, test_id in enumerate(unique_ids):
+        train_mask = ids != test_id
+        test_mask = ids == test_id
+
+        X_train, X_test = X[train_mask], X[test_mask]
+        y_train, y_test = y[train_mask], y[test_mask]
+
+        if len(X_train) < 5 or len(X_test) == 0:
+            continue
+
+        # Fill NaN with column median (computed from train only)
+        col_medians = X_train.median()
+        X_train_filled = X_train.fillna(col_medians)
+        X_test_filled = X_test.fillna(col_medians)
+
+        # Standardize
+        scaler = StandardScaler()
+        X_train_scaled = scaler.fit_transform(X_train_filled)
+        X_test_scaled = scaler.transform(X_test_filled)
+
+        if model_type == 'ridge':
+            model = Ridge(alpha=alpha)
+        else:
+            model = LinearRegression()
+
+        model.fit(X_train_scaled, y_train)
+        pred = model.predict(X_test_scaled)
+
+        predictions[test_mask] = pred
+        actuals[test_mask] = y_test.values
+
+        fold_r2 = r2_score(y_test, pred) if len(y_test) > 1 else np.nan
+        fold_mae = mean_absolute_error(y_test, pred)
+        fold_results.append({
+            'left_out_player': test_id,
+            'n_train': len(X_train),
+            'r2': fold_r2,
+            'mae': fold_mae,
+        })
+
+    # Overall metrics
+    overall_r2 = r2_score(actuals, predictions)
+    overall_mae = mean_absolute_error(actuals, predictions)
+    overall_rmse = np.sqrt(np.mean((actuals - predictions) ** 2))
+
+    return {
+        'r2': overall_r2,
+        'mae': overall_mae,
+        'rmse': overall_rmse,
+        'predictions': predictions,
+        'actuals': actuals,
+        'fold_results': fold_results,
+    }
+
+# Run LOPO-CV for all three models with both Linear and Ridge
+results = {}
+for model_name, X_data, y_data, ids_data in [
+    ('A_traditional', X_a, y_a, ids_a),
+    ('B_skill_drill', X_b, y_b, ids_b),
+    ('C_combined', X_c, y_c, ids_c),
+]:
+    for reg_type in ['linear', 'ridge']:
+        key = f'{model_name}_{reg_type}'
+        print(f'  Running {key}...')
+        result = lopo_cv(X_data, y_data, ids_data, model_type=reg_type, alpha=1.0)
+        results[key] = result
+        print(f'    R2={result["r2"]:.4f}, MAE={result["mae"]:.4f}, '
+              f'RMSE={result["rmse"]:.4f}')
+
+# Summary table
+model_summary = []
+for key, res in results.items():
+    parts = key.split('_')
+    model_group = parts[0]
+    reg = parts[1]
+    model_summary.append({
+        'model': key,
+        'model_group': model_group,
+        'regularization': reg,
+        'r2': round(res['r2'], 4),
+        'mae': round(res['mae'], 4),
+        'rmse': round(res['rmse'], 4),
+        'n_players': len(res['fold_results']),
+    })
+model_summary_df = pd.DataFrame(model_summary)
+print('\nModel Summary:')
+print(model_summary_df.to_string())
+model_summary_df.to_csv(OUT + 'model_comparison.csv', index=False)
+print('Saved model_comparison.csv')
+
+# ============================================================
+# TASK 7: INCREMENTAL VALUE ANALYSIS
+# ============================================================
+print('\n=== TASK 7: INCREMENTAL VALUE ANALYSIS ===')
+
+# Compare Model A vs Model C (Traditional vs Combined)
+incremental_results = []
+for reg in ['linear', 'ridge']:
+    a_key = f'A_traditional_{reg}'
+    c_key = f'C_combined_{reg}'
+    if a_key in results and c_key in results:
+        delta_r2 = results[c_key]['r2'] - results[a_key]['r2']
+        delta_mae = results[a_key]['mae'] - results[c_key]['mae']
+        delta_rmse = results[a_key]['rmse'] - results[c_key]['rmse']
+
+        # Per-player comparison for significance test
+        from scipy.stats import wilcoxon
+        a_errors = np.abs(results[a_key]['predictions'] - results[a_key]['actuals'])
+        c_errors = np.abs(results[c_key]['predictions'] - results[c_key]['actuals'])
+        try:
+            stat, p_val = wilcoxon(c_errors, a_errors)
+        except Exception:
+            stat, p_val = np.nan, np.nan
+
+        incremental_results.append({
+            'comparison': 'C_vs_A',
+            'regularization': reg,
+            'delta_r2': round(delta_r2, 4),
+            'delta_mae': round(delta_mae, 4),
+            'delta_rmse': round(delta_rmse, 4),
+            'wilcoxon_stat': round(stat, 4) if not np.isnan(stat) else 'N/A',
+            'p_value': round(p_val, 4) if not np.isnan(p_val) else 'N/A',
+            'interpretation': (
+                'Skill drill features add significant value'
+                if delta_r2 > 0.02 and p_val < 0.05
+                else 'Skill drill features do NOT add significant value'
+                if delta_r2 <= 0 or p_val >= 0.05
+                else 'Skill drill features add marginal value'
+            ),
+        })
+
+# Also compare B vs A
+for reg in ['linear', 'ridge']:
+    a_key = f'A_traditional_{reg}'
+    b_key = f'B_skill_drill_{reg}'
+    if a_key in results and b_key in results:
+        delta_r2 = results[b_key]['r2'] - results[a_key]['r2']
+        delta_mae = results[a_key]['mae'] - results[b_key]['mae']
+        delta_rmse = results[a_key]['rmse'] - results[b_key]['rmse']
+
+        incremental_results.append({
+            'comparison': 'B_vs_A',
+            'regularization': reg,
+            'delta_r2': round(delta_r2, 4),
+            'delta_mae': round(delta_mae, 4),
+            'delta_rmse': round(delta_rmse, 4),
+            'wilcoxon_stat': 'N/A',
+            'p_value': 'N/A',
+            'interpretation': (
+                'Skill drill alone outperforms traditional'
+                if delta_r2 > 0.02
+                else 'Skill drill alone does NOT outperform traditional'
+            ),
+        })
+
+incremental_df = pd.DataFrame(incremental_results)
+print(incremental_df.to_string())
+incremental_df.to_csv(OUT + 'incremental_value.csv', index=False)
+print('Saved incremental_value.csv')
+
+# ============================================================
+# TASK 8: TERI INDICATOR
+# ============================================================
+print('\n=== TASK 8: TERI INDICATOR ===')
+
+# Check 6 conditions for TERI construction
+teri_conditions = {}
+
+# Condition 1: ICC reliability — at least some features with ICC > 0.5
+icc_high = icc_df[(icc_df.icc != 'N/A') & (icc_df.icc > 0.5)]
+teri_conditions['c1_icc_reliability'] = {
+    'met': len(icc_high) >= 3,
+    'evidence': f'{len(icc_high)} features with ICC > 0.5',
+}
+
+# Condition 2: Drill-to-Route mapping — at least 2 Strong Matches
+strong_matches = drill_route_mapping[drill_route_mapping.mapping_type == 'Strong Match']
+teri_conditions['c2_drill_route_mapping'] = {
+    'met': len(strong_matches) >= 2,
+    'evidence': f'{len(strong_matches)} Strong Matches',
+}
+
+# Condition 3: Year stability — features not drastically different across years
+# (Some variation is expected; we check that not ALL features are significantly different)
+year_stable_count = 0
+year_total = 0
+for feat in ['peak_speed', 'max_dir_change', 'path_efficiency', 'duration']:
+    for drill in ['CORNER_ROUTE', 'HOOK_ROUTE_RIGHT', 'WHEEL_ROUTE_LEFT']:
+        df_d = combine_features[combine_features.drill_name == drill]
+        if len(df_d) == 0:
+            continue
+        groups = [df_d[df_d.draft_year == y][feat].dropna().values
+                  for y in [2023, 2024, 2025]]
+        groups = [g for g in groups if len(g) > 0]
+        if len(groups) < 2:
+            continue
+        year_total += 1
+        stat, p = stats.kruskal(*groups)
+        if p >= 0.05:
+            year_stable_count += 1
+teri_conditions['c3_year_stability'] = {
+    'met': year_stable_count >= year_total * 0.3,
+    'evidence': f'{year_stable_count}/{year_total} feature-drill combos stable across years',
+}
+
+# Condition 4: Model performance — at least one model with positive R²
+best_r2 = max(res['r2'] for res in results.values())
+teri_conditions['c4_model_performance'] = {
+    'met': best_r2 > 0,
+    'evidence': f'Best R2 = {best_r2:.4f}',
+}
+
+# Condition 5: Incremental value — Combined model outperforms Traditional
+best_delta_r2 = max(
+    (results.get(f'C_combined_{reg}', {}).get('r2', 0) -
+     results.get(f'A_traditional_{reg}', {}).get('r2', 0))
+    for reg in ['linear', 'ridge']
+)
+teri_conditions['c5_incremental_value'] = {
+    'met': best_delta_r2 > 0,
+    'evidence': f'Best delta_R2 (C vs A) = {best_delta_r2:.4f}',
+}
+
+# Condition 6: Sample size — at least 20 players with separation data
+teri_conditions['c6_sample_size'] = {
+    'met': len(model_data) >= 20,
+    'evidence': f'{len(model_data)} players with separation data',
+}
+
+# Determine if TERI can be constructed
+all_met = all(c['met'] for c in teri_conditions.values())
+print('TERI Conditions:')
+for name, cond in teri_conditions.items():
+    status = 'MET' if cond['met'] else 'NOT MET'
+    print(f'  {name}: {status} — {cond["evidence"]}')
+print(f'\nAll conditions met: {all_met}')
+
+teri_result = {
+    'all_conditions_met': all_met,
+    'conditions': {k: v for k, v in teri_conditions.items()},
+}
+
+if all_met:
+    print('=== CONSTRUCTING TERI SCORE ===')
+    # Build TERI: weighted combination of skill drill features
+    # Use the best performing model's coefficients
+    best_model_key = max(results.keys(),
+                         key=lambda k: results[k]['r2'])
+    print(f'Best model: {best_model_key}')
+
+    # Refit best model on all data
+    if 'C_combined' in best_model_key:
+        X_best, y_best = X_c, y_c
+        feat_best = combined_features
+    elif 'B_skill_drill' in best_model_key:
+        X_best, y_best = X_b, y_b
+        feat_best = skill_cols
+    else:
+        X_best, y_best = X_a, y_a
+        feat_best = trad_features
+
+    col_medians = X_best.median()
+    X_best_filled = X_best.fillna(col_medians)
+    scaler = StandardScaler()
+    X_best_scaled = scaler.fit_transform(X_best_filled)
+
+    reg_type = 'ridge' if 'ridge' in best_model_key else 'linear'
+    if reg_type == 'ridge':
+        final_model = Ridge(alpha=1.0)
+    else:
+        final_model = LinearRegression()
+    final_model.fit(X_best_scaled, y_best)
+
+    # TERI score: predicted separation from the model
+    teri_scores = final_model.predict(X_best_scaled)
+    teri_df = pd.DataFrame({
+        'nfl_id': ids_a[:len(teri_scores)] if len(ids_a) == len(teri_scores)
+                  else model_data.nfl_id.values[:len(teri_scores)],
+        'teri_score': teri_scores,
+        'actual_sep_mean': y_best.values,
+    })
+    teri_df = teri_df.merge(
+        players[['nfl_id', 'display_name', 'draft_year']],
+        on='nfl_id', how='left'
+    )
+    teri_df['teri_rank'] = teri_df.teri_score.rank(ascending=False).astype(int)
+    teri_df = teri_df.sort_values('teri_rank')
+    print(teri_df[['display_name', 'teri_score', 'actual_sep_mean', 'teri_rank']].to_string())
+    teri_df.to_csv(OUT + 'teri_scores.csv', index=False)
+    print('Saved teri_scores.csv')
+else:
+    print('TERI NOT CONSTRUCTED — conditions not met')
+    # Still save the condition check results
+    teri_check_df = pd.DataFrame([
+        {'condition': k, 'met': v['met'], 'evidence': v['evidence']}
+        for k, v in teri_conditions.items()
+    ])
+    teri_check_df.to_csv(OUT + 'teri_condition_check.csv', index=False)
+    print('Saved teri_condition_check.csv')
+
+# Save all model predictions for visualization
+all_preds = pd.DataFrame({
+    'nfl_id': ids_a,
+    'actual_sep_mean': results['A_traditional_linear']['actuals'],
+    'pred_A_linear': results['A_traditional_linear']['predictions'],
+    'pred_A_ridge': results['A_traditional_ridge']['predictions'],
+    'pred_B_linear': results['B_skill_drill_linear']['predictions'],
+    'pred_B_ridge': results['B_skill_drill_ridge']['predictions'],
+    'pred_C_linear': results['C_combined_linear']['predictions'],
+    'pred_C_ridge': results['C_combined_ridge']['predictions'],
+})
+all_preds = all_preds.merge(
+    players[['nfl_id', 'display_name', 'draft_year']],
+    on='nfl_id', how='left'
+)
+all_preds.to_csv(OUT + 'model_predictions.csv', index=False)
+print('Saved model_predictions.csv')
+
+print('\n=== PHASE 2 ALL TASKS COMPLETE ===')
+print('Output files:')
+print('  combine_te_features.csv')
+print('  player_combine_features.csv')
+print('  nfl_te_route_features.csv')
+print('  drill_route_mapping.csv')
+print('  icc_reliability.csv')
+print('  player_level_features.csv')
+print('  model_comparison.csv')
+print('  incremental_value.csv')
+print('  teri_scores.csv OR teri_condition_check.csv')
+print('  model_predictions.csv')
 print('All outputs saved to /kaggle/working/')
