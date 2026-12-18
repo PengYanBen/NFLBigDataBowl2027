@@ -761,6 +761,216 @@ all_preds = all_preds.merge(
 all_preds.to_csv(OUT + 'model_predictions.csv', index=False)
 print('Saved model_predictions.csv')
 
+# ============================================================
+# TASK 9: VISUALIZATION — 8 Figure Types
+# ============================================================
+print('\n=== TASK 9: VISUALIZATION ===')
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+import seaborn as sns
+sns.set_style('whitegrid')
+FIG_DIR = OUT + 'figures/'
+os.makedirs(FIG_DIR, exist_ok=True)
+
+# ---- Figure 1: Drill-to-Route Mapping Heatmap ----
+print('  Figure 1: Drill-to-Route Mapping...')
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+for ax, metric, title in [
+    (axes[0], 'geometric_similarity', 'Geometric Similarity'),
+    (axes[1], 'movement_similarity', 'Movement Similarity'),
+]:
+    pivot = drill_route_mapping.pivot_table(
+        index='combine_drill', columns='nfl_route',
+        values=metric, aggfunc='first'
+    )
+    sns.heatmap(pivot, annot=True, fmt='.2f', cmap='RdYlGn',
+                vmin=0, vmax=1, ax=ax, cbar_kws={'label': title})
+    ax.set_title(f'{title}: Drill vs Route')
+    ax.set_xlabel('NFL Route')
+    ax.set_ylabel('Combine Drill')
+plt.tight_layout()
+plt.savefig(FIG_DIR + 'fig1_drill_route_mapping.png', dpi=150, bbox_inches='tight')
+plt.close()
+
+# ---- Figure 2: ICC Reliability Distribution ----
+print('  Figure 2: ICC Reliability...')
+icc_plot = icc_df.copy()
+icc_plot['icc_num'] = pd.to_numeric(icc_plot.icc, errors='coerce')
+icc_plot = icc_plot.dropna(subset=['icc_num'])
+fig, ax = plt.subplots(figsize=(14, 6))
+top_icc = icc_plot.sort_values('icc_num', ascending=False).head(25)
+colors = ['#2ecc71' if v >= 0.7 else '#f1c40f' if v >= 0.5 else '#e74c3c'
+          for v in top_icc.icc_num]
+ax.barh(range(len(top_icc)), top_icc.icc_num.values, color=colors)
+ax.set_yticks(range(len(top_icc)))
+ax.set_yticklabels([f'{r.drill_name} — {r.feature}'
+                     for r in top_icc.itertuples()], fontsize=8)
+ax.set_xlabel('ICC')
+ax.set_title('Top 25 ICC Values: Combine Drill Feature Reliability')
+ax.axvline(x=0.5, color='orange', linestyle='--', label='ICC=0.5 (moderate)')
+ax.axvline(x=0.7, color='green', linestyle='--', label='ICC=0.7 (good)')
+ax.legend()
+plt.tight_layout()
+plt.savefig(FIG_DIR + 'fig2_icc_reliability.png', dpi=150, bbox_inches='tight')
+plt.close()
+
+# ---- Figure 3: Model Comparison (R² and MAE) ----
+print('  Figure 3: Model Comparison...')
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+model_colors = {'A': '#3498db', 'B': '#e74c3c', 'C': '#2ecc71'}
+for ax, metric, title in [(axes[0], 'r2', 'R² (higher=better)'),
+                           (axes[1], 'mae', 'MAE (lower=better)')]:
+    for mg in ['A', 'B', 'C']:
+        subset = model_summary_df[model_summary_df.model_group == mg]
+        x_pos = np.arange(len(subset))
+        bars = ax.bar(x_pos + (0.25 if mg == 'B' else 0 if mg == 'A' else -0.25),
+                       subset[metric].values, width=0.25,
+                       color=model_colors[mg], label=f'Model {mg}')
+        for bar, val in zip(bars, subset[metric].values):
+            ax.text(bar.get_x() + bar.get_width()/2, bar.get_height(),
+                    f'{val:.3f}', ha='center', va='bottom', fontsize=7)
+    ax.set_xticks(np.arange(len(model_summary_df[model_summary_df.model_group=='A'])))
+    ax.set_xticklabels(['linear', 'ridge'])
+    ax.set_title(title)
+    ax.legend()
+plt.tight_layout()
+plt.savefig(FIG_DIR + 'fig3_model_comparison.png', dpi=150, bbox_inches='tight')
+plt.close()
+
+# ---- Figure 4: Incremental Value Analysis ----
+print('  Figure 4: Incremental Value...')
+fig, ax = plt.subplots(figsize=(10, 5))
+inc_plot = incremental_df.copy()
+x_labels = [f'{r.comparison}\n({r.regularization})' for r in inc_plot.itertuples()]
+colors_inc = ['#2ecc71' if v > 0 else '#e74c3c' for v in inc_plot.delta_r2]
+ax.bar(range(len(inc_plot)), inc_plot.delta_r2.values, color=colors_inc)
+ax.set_xticks(range(len(inc_plot)))
+ax.set_xticklabels(x_labels, fontsize=9)
+ax.set_ylabel('ΔR²')
+ax.set_title('Incremental Value: ΔR² (positive = skill drill adds value)')
+ax.axhline(y=0, color='black', linewidth=0.8)
+for i, val in enumerate(inc_plot.delta_r2.values):
+    ax.text(i, val + (0.02 if val > 0 else -0.04), f'{val:.4f}',
+            ha='center', fontsize=8)
+plt.tight_layout()
+plt.savefig(FIG_DIR + 'fig4_incremental_value.png', dpi=150, bbox_inches='tight')
+plt.close()
+
+# ---- Figure 5: TERI Score Ranking or Condition Check ----
+print('  Figure 5: TERI...')
+if all_met and os.path.exists(OUT + 'teri_scores.csv'):
+    teri_df_plot = pd.read_csv(OUT + 'teri_scores.csv')
+    fig, ax = plt.subplots(figsize=(10, 8))
+    y_pos = np.arange(len(teri_df_plot))
+    ax.barh(y_pos, teri_df_plot.teri_score.values, color='#3498db', alpha=0.7)
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels(teri_df_plot.display_name.values, fontsize=8)
+    ax.set_xlabel('TERI Score')
+    ax.set_title('TERI Score Ranking: Tight End Route Separation Potential')
+    for i, (score, actual) in enumerate(zip(teri_df_plot.teri_score.values,
+                                             teri_df_plot.actual_sep_mean.values)):
+        ax.text(score + 0.01, i, f'actual={actual:.2f}', fontsize=7, va='center')
+    plt.tight_layout()
+    plt.savefig(FIG_DIR + 'fig5_teri_ranking.png', dpi=150, bbox_inches='tight')
+    plt.close()
+else:
+    teri_check_plot = pd.read_csv(OUT + 'teri_condition_check.csv')
+    fig, ax = plt.subplots(figsize=(8, 5))
+    cond_labels = [c.replace('c1_', '').replace('c2_', '').replace('c3_', '')
+                    .replace('c4_', '').replace('c5_', '').replace('c6_', '')
+                    for c in teri_check_plot.condition]
+    met_colors = ['#2ecc71' if m else '#e74c3c' for m in teri_check_plot.met]
+    ax.barh(range(len(teri_check_plot)), [1 if m else 0 for m in teri_check_plot.met],
+            color=met_colors)
+    ax.set_yticks(range(len(teri_check_plot)))
+    ax.set_yticklabels(cond_labels, fontsize=9)
+    ax.set_xlabel('Condition Met (1=Yes, 0=No)')
+    ax.set_title('TERI Condition Check: 6 Conditions for Construction')
+    for i, (met, ev) in enumerate(zip(teri_check_plot.met, teri_check_plot.evidence)):
+        ax.text(0.5, i, ev, ha='center', va='center', fontsize=7,
+                color='white' if met else 'black')
+    plt.tight_layout()
+    plt.savefig(FIG_DIR + 'fig5_teri_conditions.png', dpi=150, bbox_inches='tight')
+    plt.close()
+
+# ---- Figure 6: Player-Level Feature Distributions ----
+print('  Figure 6: Player Feature Distributions...')
+key_feats = ['forty', 'three_cone', 'short_shuttle', 'vertical',
+             'broad_jump', 'sep_mean']
+available_feats = [f for f in key_feats if f in player_level.columns]
+fig, axes = plt.subplots(2, 3, figsize=(15, 8))
+axes_flat = axes.flatten()
+for ax, feat in zip(axes_flat, available_feats):
+    data = player_level[feat].dropna()
+    ax.hist(data, bins=12, color='#3498db', alpha=0.7, edgecolor='white')
+    ax.axvline(data.median(), color='#e74c3c', linestyle='--',
+               label=f'median={data.median():.2f}')
+    ax.set_title(feat)
+    ax.legend(fontsize=8)
+for ax in axes_flat[len(available_feats):]:
+    ax.set_visible(False)
+plt.suptitle('Player-Level Feature Distributions (TE)', fontsize=14)
+plt.tight_layout()
+plt.savefig(FIG_DIR + 'fig6_feature_distributions.png', dpi=150, bbox_inches='tight')
+plt.close()
+
+# ---- Figure 7: Separation vs Key Features Scatter ----
+print('  Figure 7: Separation vs Features...')
+scatter_feats = ['forty', 'three_cone', 'short_shuttle', 'vertical',
+                 'broad_jump', 'combine_height']
+available_scatter = [f for f in scatter_feats if f in player_level.columns]
+fig, axes = plt.subplots(2, 3, figsize=(15, 8))
+axes_flat = axes.flatten()
+for ax, feat in zip(axes_flat, available_scatter):
+    data = player_level[[feat, 'sep_mean']].dropna()
+    if len(data) > 3:
+        ax.scatter(data[feat], data.sep_mean, s=50, alpha=0.6, color='#3498db')
+        z = np.polyfit(data[feat], data.sep_mean, 1)
+        p = np.poly1d(z)
+        x_range = np.linspace(data[feat].min(), data[feat].max(), 50)
+        ax.plot(x_range, p(x_range), 'r--', alpha=0.5)
+        r, pval = stats.pearsonr(data[feat], data.sep_mean)
+        ax.set_title(f'{feat} (r={r:.2f}, p={pval:.3f})')
+    else:
+        ax.set_title(f'{feat} (insufficient data)')
+    ax.set_xlabel(feat)
+    ax.set_ylabel('sep_mean')
+for ax in axes_flat[len(available_scatter):]:
+    ax.set_visible(False)
+plt.suptitle('Separation vs Traditional Combine Features', fontsize=14)
+plt.tight_layout()
+plt.savefig(FIG_DIR + 'fig7_separation_vs_features.png', dpi=150, bbox_inches='tight')
+plt.close()
+
+# ---- Figure 8: Route Type Distribution ----
+print('  Figure 8: Route Type Distribution...')
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+# Left: NFL route counts
+route_counts = nfl_features.route_ran.value_counts()
+axes[0].barh(range(len(route_counts)), route_counts.values, color='#3498db')
+axes[0].set_yticks(range(len(route_counts)))
+axes[0].set_yticklabels(route_counts.index, fontsize=9)
+axes[0].set_xlabel('Count')
+axes[0].set_title('NFL Route Type Distribution (TE)')
+for i, v in enumerate(route_counts.values):
+    axes[0].text(v + 5, i, str(v), va='center', fontsize=8)
+# Right: Separation by route type
+sep_by_route = nfl_features.groupby('route_ran').separation.mean().sort_values()
+axes[1].barh(range(len(sep_by_route)), sep_by_route.values, color='#2ecc71')
+axes[1].set_yticks(range(len(sep_by_route)))
+axes[1].set_yticklabels(sep_by_route.index, fontsize=9)
+axes[1].set_xlabel('Mean Separation (yards)')
+axes[1].set_title('Mean Separation by Route Type')
+for i, v in enumerate(sep_by_route.values):
+    axes[1].text(v + 0.02, i, f'{v:.2f}', va='center', fontsize=8)
+plt.tight_layout()
+plt.savefig(FIG_DIR + 'fig8_route_distribution.png', dpi=150, bbox_inches='tight')
+plt.close()
+
+print('  All 8 figures saved to /kaggle/working/figures/')
+
 print('\n=== PHASE 2 ALL TASKS COMPLETE ===')
 print('Output files:')
 print('  combine_te_features.csv')
@@ -773,4 +983,12 @@ print('  model_comparison.csv')
 print('  incremental_value.csv')
 print('  teri_scores.csv OR teri_condition_check.csv')
 print('  model_predictions.csv')
+print('  figures/fig1_drill_route_mapping.png')
+print('  figures/fig2_icc_reliability.png')
+print('  figures/fig3_model_comparison.png')
+print('  figures/fig4_incremental_value.png')
+print('  figures/fig5_teri_ranking.png OR fig5_teri_conditions.png')
+print('  figures/fig6_feature_distributions.png')
+print('  figures/fig7_separation_vs_features.png')
+print('  figures/fig8_route_distribution.png')
 print('All outputs saved to /kaggle/working/')
