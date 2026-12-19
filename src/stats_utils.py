@@ -289,11 +289,12 @@ def m1_m2_lopo_cv(data, target='separation'):
         train_routes = route_types[train_mask]
         train_route_means = pd.Series(y_train).groupby(train_routes).mean().to_dict()
         test_routes = route_types[test_mask]
+        test_indices = np.where(test_mask)[0]
         for i, rt in enumerate(test_routes):
             if rt in train_route_means:
-                m2_pred[test_mask][i] = train_route_means[rt]
+                m2_pred[test_indices[i]] = train_route_means[rt]
             else:
-                m2_pred[test_mask][i] = train_overall_mean
+                m2_pred[test_indices[i]] = train_overall_mean
 
         actuals[test_mask] = y_test
 
