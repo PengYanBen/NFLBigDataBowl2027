@@ -1,0 +1,13 @@
+model,model_group,regularization,r2,mae,rmse,baseline_mae,baseline_rmse,n_players,n_features,n_failed_folds
+A_traditional_linear,A,traditional_linear,N/A,N/A,N/A,N/A,N/A,0,?,0
+A_traditional_ridge,A,traditional_ridge,N/A,N/A,N/A,N/A,N/A,0,?,0
+B_skill_all_linear,B,skill_all_linear,N/A,N/A,N/A,N/A,N/A,0,100,0
+B_skill_all_ridge,B,skill_all_ridge,N/A,N/A,N/A,N/A,N/A,0,100,0
+B_skill_reduced_linear,B,skill_reduced_linear,N/A,N/A,N/A,N/A,N/A,0,0,0
+B_skill_reduced_ridge,B,skill_reduced_ridge,N/A,N/A,N/A,N/A,N/A,0,0,0
+B_skill_pca_ridge,B,skill_pca_ridge,N/A,N/A,N/A,N/A,N/A,0,PCA(8),0
+C_combined_linear,C,combined_linear,N/A,N/A,N/A,N/A,N/A,0,108,0
+C_combined_ridge,C,combined_ridge,N/A,N/A,N/A,N/A,N/A,0,108,0
+C_combined_reduced_linear,C,combined_reduced_linear,N/A,N/A,N/A,N/A,N/A,0,8,0
+C_combined_reduced_ridge,C,combined_reduced_ridge,N/A,N/A,N/A,N/A,N/A,0,8,0
+C_combined_elastic,C,combined_elastic,N/A,N/A,N/A,N/A,N/A,0,108,0
