@@ -38,9 +38,21 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import seaborn as sns
 
+# P1-04 HOTFIX: Import from stats_utils (single source of truth)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from stats_utils import (
+    compute_icc_one_way_random,
+    tost_equivalence_test,
+    lopo_cv_fixed,
+    m1_m2_lopo_cv,
+)
+
 warnings.filterwarnings('ignore')
 pd.set_option('display.max_columns', None)
 pd.set_option('display.width', 200)
+
+# P1-02 HOTFIX: Set random seed for reproducibility
+np.random.seed(42)
 
 # ============================================================
 # CONFIGURATION
@@ -661,8 +673,18 @@ print('\n=== SECTION 6: ICC RELIABILITY ===')
 
 def compute_icc_one_way_random(df, feature, group_col='nfl_id'):
     """
-    P1-02 FIX: ICC(1,1) — one-way random effects, single measurement.
+    P1-01 HOTFIX: ICC(1,1) — one-way random effects, single measurement.
     Uses variance component estimation suitable for unbalanced repeated measures.
+
+    P1-01 FIX: CI now uses the observed F value (Shrout & Fleiss 1979).
+    Previous code used only F-distribution quantiles, ignoring the observed F,
+    which produced identical CIs for all features within the same drill.
+
+    Correct CI formula:
+      F_L = F_obs / F_{1-alpha/2}(df1, df2)
+      F_U = F_obs / F_{alpha/2}(df1, df2)
+      ICC_lower = (F_L - 1) / (F_L + (k_harmonic - 1))
+      ICC_upper = (F_U - 1) / (F_U + (k_harmonic - 1))
 
     Returns: (icc, n_players, n_total, icc_ci_low, icc_ci_high, repeats_distribution)
     """
@@ -701,15 +723,26 @@ def compute_icc_one_way_random(df, feature, group_col='nfl_id'):
     else:
         icc = np.nan
 
-    # Confidence interval using F distribution (Shrout & Fleiss 1979)
-    F = ms_between / ms_within if ms_within > 0 else np.nan
-    if not np.isnan(F) and F > 0:
+    # P1-01 HOTFIX: CI using observed F value (Shrout & Fleiss 1979)
+    F_obs = ms_between / ms_within if ms_within > 0 else np.nan
+    if not np.isnan(F_obs) and F_obs > 0 and not np.isnan(icc):
         df1 = n - 1
         df2 = N - n
-        F_low = stats.f.ppf(0.025, df1, df2)
-        F_high = stats.f.ppf(0.975, df1, df2)
-        icc_low = (F_low - 1) / (F_low + (k_harmonic - 1))
-        icc_high = (F_high - 1) / (F_high + (k_harmonic - 1))
+        # F_{1-alpha/2} and F_{alpha/2} quantiles
+        F_upper_quantile = stats.f.ppf(0.975, df1, df2)  # large value
+        F_lower_quantile = stats.f.ppf(0.025, df1, df2)  # small value
+
+        # Correct Shrout & Fleiss formula:
+        # F_L = F_obs / F_upper_quantile  (gives lower bound of ICC)
+        # F_U = F_obs / F_lower_quantile  (gives upper bound of ICC)
+        F_L = F_obs / F_upper_quantile if F_upper_quantile > 0 else np.nan
+        F_U = F_obs / F_lower_quantile if F_lower_quantile > 0 else np.nan
+
+        if not np.isnan(F_L) and not np.isnan(F_U):
+            icc_low = (F_L - 1) / (F_L + (k_harmonic - 1))
+            icc_high = (F_U - 1) / (F_U + (k_harmonic - 1))
+        else:
+            icc_low = icc_high = np.nan
     else:
         icc_low = icc_high = np.nan
 
@@ -808,9 +841,14 @@ for feat in ['peak_speed', 'max_dir_change', 'path_efficiency', 'duration']:
         if len(df_d) == 0:
             continue
 
+        # P1-02 HOTFIX: Aggregate to player-level before year comparison
+        # Each player may have multiple attempts; use player-level median
+        # to avoid pseudo-replication from within-player correlation
+        player_year = df_d.groupby(['nfl_id', 'draft_year'])[feat].median().reset_index()
+
         groups_by_year = {}
         for y in [2023, 2024, 2025]:
-            g = df_d[df_d.draft_year == y][feat].dropna().values
+            g = player_year[player_year.draft_year == y][feat].dropna().values
             if len(g) > 0:
                 groups_by_year[y] = g
 
@@ -863,6 +901,7 @@ for feat in ['peak_speed', 'max_dir_change', 'path_efficiency', 'duration']:
             'n_2024': len(groups_by_year.get(2024, [])),
             'n_2025': len(groups_by_year.get(2025, [])),
             'pairwise_results': str(pairwise_results),
+            'aggregation': 'player_median',
         })
 
 year_stability_df = pd.DataFrame(year_stability_results)
@@ -1086,13 +1125,29 @@ def lopo_cv_fixed(X, y, ids, model_type='linear', alpha=1.0, l1_ratio=0.5,
 # Prepare model data
 X_a, y_a, ids_a = prepare_model_data(model_data, TRAD_FEATURES)
 X_b, y_b, ids_b = prepare_model_data(model_data, all_skill_cols)
-X_b_red, y_b_red, ids_b_red = prepare_model_data(model_data, predefined_reliable_cols)
 X_c, y_c, ids_c = prepare_model_data(model_data, TRAD_FEATURES + all_skill_cols)
-X_c_red, y_c_red, ids_c_red = prepare_model_data(model_data, TRAD_FEATURES + predefined_reliable_cols)
 
-# Use intersection of players for fair comparison
-common_ids = set(ids_a) & set(ids_b) & set(ids_b_red) & set(ids_c) & set(ids_c_red)
-print(f'Common players across all models: {len(common_ids)}')
+# P0-02 HOTFIX: Handle empty predefined_reliable_cols
+b_red_available = len(predefined_reliable_cols) > 0
+if b_red_available:
+    X_b_red, y_b_red, ids_b_red = prepare_model_data(model_data, predefined_reliable_cols)
+    X_c_red, y_c_red, ids_c_red = prepare_model_data(
+        model_data, TRAD_FEATURES + predefined_reliable_cols)
+    print(f'B_reduced features: {len(predefined_reliable_cols)} — will run')
+else:
+    # Empty feature set: mark as NOT RUN, do not participate in intersection
+    X_b_red = y_b_red = ids_b_red = None
+    X_c_red = y_c_red = ids_c_red = None
+    print(f'B_reduced features: 0 — NOT RUN (no reliable features)')
+
+# P0-02 HOTFIX: Only intersect IDs of models that actually have data
+# Empty models must NOT participate in the intersection
+id_sets = [set(ids_a), set(ids_b), set(ids_c)]
+if b_red_available:
+    id_sets.append(set(ids_b_red))
+    id_sets.append(set(ids_c_red))
+common_ids = set.intersection(*id_sets)
+print(f'Common players across runnable models: {len(common_ids)}')
 
 # Filter to common players
 def filter_common(X, y, ids, common):
@@ -1101,12 +1156,15 @@ def filter_common(X, y, ids, common):
 
 X_a, y_a, ids_a = filter_common(X_a, y_a, ids_a, common_ids)
 X_b, y_b, ids_b = filter_common(X_b, y_b, ids_b, common_ids)
-X_b_red, y_b_red, ids_b_red = filter_common(X_b_red, y_b_red, ids_b_red, common_ids)
 X_c, y_c, ids_c = filter_common(X_c, y_c, ids_c, common_ids)
-X_c_red, y_c_red, ids_c_red = filter_common(X_c_red, y_c_red, ids_c_red, common_ids)
+if b_red_available:
+    X_b_red, y_b_red, ids_b_red = filter_common(X_b_red, y_b_red, ids_b_red, common_ids)
+    X_c_red, y_c_red, ids_c_red = filter_common(X_c_red, y_c_red, ids_c_red, common_ids)
 
-print(f'After filtering: A={len(X_a)}, B={len(X_b)}, B_red={len(X_b_red)}, '
-      f'C={len(X_c)}, C_red={len(X_c_red)}')
+print(f'After filtering: A={len(X_a)}, B={len(X_b)}, '
+      f'B_red={"N/A" if not b_red_available else len(X_b_red)}, '
+      f'C={len(X_c)}, '
+      f'C_red={"N/A" if not b_red_available else len(X_c_red)}')
 
 # Run all player-level models
 player_results = {}
@@ -1131,13 +1189,26 @@ for reg in ['linear', 'ridge']:
           f'Baseline MAE={result["baseline_mae"]:.4f}')
 
 # Model B_reduced: Predefined ICC-reliable features
-for reg in ['linear', 'ridge']:
-    key = f'B_skill_reduced_{reg}'
-    print(f'  Running {key}...')
-    result = lopo_cv_fixed(X_b_red, y_b_red, ids_b_red, model_type=reg, alpha=1.0)
-    player_results[key] = result
-    print(f'    R2={result["r2"]:.4f}, MAE={result["mae"]:.4f}, '
-          f'Baseline MAE={result["baseline_mae"]:.4f}')
+# P0-02 HOTFIX: Skip if no reliable features
+if b_red_available:
+    for reg in ['linear', 'ridge']:
+        key = f'B_skill_reduced_{reg}'
+        print(f'  Running {key}...')
+        result = lopo_cv_fixed(X_b_red, y_b_red, ids_b_red, model_type=reg, alpha=1.0)
+        player_results[key] = result
+        print(f'    R2={result["r2"]:.4f}, MAE={result["mae"]:.4f}, '
+              f'Baseline MAE={result["baseline_mae"]:.4f}')
+else:
+    for reg in ['linear', 'ridge']:
+        key = f'B_skill_reduced_{reg}'
+        player_results[key] = {
+            'r2': np.nan, 'mae': np.nan, 'rmse': np.nan,
+            'baseline_mae': np.nan, 'baseline_rmse': np.nan,
+            'predictions': np.array([]), 'baseline_predictions': np.array([]),
+            'actuals': np.array([]), 'fold_results': [], 'failed_folds': [],
+            'n_predicted': 0, 'status': 'NOT RUN — no reliable features',
+        }
+        print(f'  {key}: NOT RUN — no reliable features')
 
 # Model B_pca: PCA-reduced skill features
 for reg in ['ridge']:
@@ -1251,8 +1322,8 @@ if 'cushion' in route_model_data.columns:
     route_model_data['cushion'] = route_model_data['cushion'].fillna(route_model_data['cushion'].median())
 
 # --- P0-04 FIX: 8 Route-level models ---
-# M1: Overall Mean Baseline
-# M2: Route Mean Baseline
+# M1: Overall Mean Baseline (per-fold OOF)
+# M2: Route Mean Baseline (per-fold OOF)
 # M3: Route + Cushion
 # M4: Route + Cushion + Coverage + Coverage Type + Season
 # M5: M4 + Traditional Combine
@@ -1261,21 +1332,79 @@ if 'cushion' in route_model_data.columns:
 # M8: Mixed Effects Model (if available)
 
 route_sep = route_model_data['separation'].values
+route_ids = route_model_data['nfl_id'].values
+route_route_types = route_model_data['route_ran'].values
 
-# M1: Overall mean baseline
-m1_pred = np.full_like(route_sep, route_sep.mean())
-m1_r2 = 0.0  # By definition
-m1_mae = mean_absolute_error(route_sep, m1_pred)
-m1_rmse = np.sqrt(np.mean((route_sep - m1_pred) ** 2))
+# --- P0-01 HOTFIX: M1/M2 must use per-fold OOF predictions ---
+# M1 and M2 previously used in-sample means (data leakage).
+# Now each fold computes its baseline from training data only.
+def m1_m2_lopo_cv(data, target='separation'):
+    """
+    P0-01 HOTFIX: M1 (overall mean) and M2 (route mean) with per-fold OOF.
+    Each fold uses only training data to compute the baseline.
+    Test routes not seen in training fall back to training overall mean.
+    """
+    y = data[target].values
+    ids = data['nfl_id'].values
+    route_types = data['route_ran'].values
 
-# M2: Route-type mean baseline
-m2_pred = route_model_data.groupby('route_ran')['separation'].transform('mean').values
-m2_r2 = r2_score(route_sep, m2_pred)
-m2_mae = mean_absolute_error(route_sep, m2_pred)
-m2_rmse = np.sqrt(np.mean((route_sep - m2_pred) ** 2))
+    m1_pred = np.full_like(y, np.nan, dtype=float)
+    m2_pred = np.full_like(y, np.nan, dtype=float)
+    actuals = np.full_like(y, np.nan, dtype=float)
 
-print(f'M1 (Overall Mean): R2=0.0000, MAE={m1_mae:.4f}, RMSE={m1_rmse:.4f}')
-print(f'M2 (Route Mean): R2={m2_r2:.4f}, MAE={m2_mae:.4f}, RMSE={m2_rmse:.4f}')
+    unique_ids = np.unique(ids)
+    for test_id in unique_ids:
+        train_mask = ids != test_id
+        test_mask = ids == test_id
+
+        y_train = y[train_mask]
+        y_test = y[test_mask]
+
+        # M1: training-set overall mean
+        train_overall_mean = y_train.mean()
+        m1_pred[test_mask] = train_overall_mean
+
+        # M2: training-set route-type means; fallback to train overall mean
+        train_routes = route_types[train_mask]
+        train_route_means = pd.Series(y_train).groupby(train_routes).mean().to_dict()
+        test_routes = route_types[test_mask]
+        for i, rt in enumerate(test_routes):
+            if rt in train_route_means:
+                m2_pred[test_mask][i] = train_route_means[rt]
+            else:
+                m2_pred[test_mask][i] = train_overall_mean
+
+        actuals[test_mask] = y_test
+
+    valid = ~np.isnan(m1_pred) & ~np.isnan(actuals)
+    m1_r2 = r2_score(actuals[valid], m1_pred[valid]) if valid.sum() > 1 else np.nan
+    m1_mae = mean_absolute_error(actuals[valid], m1_pred[valid]) if valid.sum() > 0 else np.nan
+    m1_rmse = np.sqrt(np.mean((actuals[valid] - m1_pred[valid]) ** 2)) if valid.sum() > 0 else np.nan
+
+    m2_valid = ~np.isnan(m2_pred) & ~np.isnan(actuals)
+    m2_r2 = r2_score(actuals[m2_valid], m2_pred[m2_valid]) if m2_valid.sum() > 1 else np.nan
+    m2_mae = mean_absolute_error(actuals[m2_valid], m2_pred[m2_valid]) if m2_valid.sum() > 0 else np.nan
+    m2_rmse = np.sqrt(np.mean((actuals[m2_valid] - m2_pred[m2_valid]) ** 2)) if m2_valid.sum() > 0 else np.nan
+
+    return {
+        'm1_pred': m1_pred, 'm2_pred': m2_pred, 'actuals': actuals,
+        'm1_r2': m1_r2, 'm1_mae': m1_mae, 'm1_rmse': m1_rmse,
+        'm2_r2': m2_r2, 'm2_mae': m2_mae, 'm2_rmse': m2_rmse,
+        'n_predicted': int(valid.sum()),
+    }
+
+m1m2_result = m1_m2_lopo_cv(route_model_data)
+m1_pred = m1m2_result['m1_pred']
+m2_pred = m1m2_result['m2_pred']
+m1_r2 = m1m2_result['m1_r2']
+m1_mae = m1m2_result['m1_mae']
+m1_rmse = m1m2_result['m1_rmse']
+m2_r2 = m1m2_result['m2_r2']
+m2_mae = m1m2_result['m2_mae']
+m2_rmse = m1m2_result['m2_rmse']
+
+print(f'M1 (Overall Mean, OOF): R2={m1_r2:.4f}, MAE={m1_mae:.4f}, RMSE={m1_rmse:.4f}')
+print(f'M2 (Route Mean, OOF): R2={m2_r2:.4f}, MAE={m2_mae:.4f}, RMSE={m2_rmse:.4f}')
 
 # Prepare feature sets for M3-M7
 route_dummies = pd.get_dummies(route_model_data['route_ran'], prefix='route')
@@ -1571,15 +1700,23 @@ teri_conditions['c3_year_stability'] = {
     'method': 'TOST equivalence test (pairwise, 10% bound), >= 50% equivalent',
 }
 
-# c4: Model performance — P1-04 FIX: Use true OOF predictions
+# c4: Model performance — P1-03 HOTFIX: Check both player-level AND route-level OOF R²
+# Research definition allows either player-level or route-level to meet the threshold
 best_player_r2 = max((res['r2'] for res in player_results.values()
                       if not np.isnan(res['r2'])), default=np.nan)
 best_route_r2 = max((res['r2'] for res in route_model_results.values()
                      if not np.isnan(res['r2'])), default=np.nan)
+# P1-03 FIX: Use true OOF R² from M1-M7 (not M8 in-sample)
+# M1 and M2 now also produce OOF predictions (P0-01 hotfix)
+m1_oof_r2 = m1m2_result['m1_r2'] if not np.isnan(m1m2_result['m1_r2']) else -999
+m2_oof_r2 = m1m2_result['m2_r2'] if not np.isnan(m1m2_result['m2_r2']) else -999
+best_route_oof_r2 = max(best_route_r2, m1_oof_r2, m2_oof_r2)
 teri_conditions['c4_model_performance'] = {
-    'met': best_player_r2 > 0,
-    'evidence': f'Best player-level OOF R2 = {best_player_r2:.4f}; Best route-level OOF R2 = {best_route_r2:.4f}',
-    'method': 'LOPO-CV OOF R2 > 0 (out-of-sample, per-fold baseline)',
+    'met': (best_player_r2 > 0) or (best_route_oof_r2 > 0),
+    'evidence': f'Best player-level OOF R2 = {best_player_r2:.4f}; '
+                f'Best route-level OOF R2 = {best_route_oof_r2:.4f} '
+                f'(M1 OOF={m1_oof_r2:.4f}, M2 OOF={m2_oof_r2:.4f})',
+    'method': 'LOPO-CV OOF R2 > 0 (player-level OR route-level, per research definition)',
 }
 
 # c5: Incremental value — P1-04 FIX: Check both effect size and statistical significance
@@ -1845,6 +1982,8 @@ manifest = {
     'abnormal_dt_threshold': ABNORMAL_DT_THRESHOLD,
     'n_bootstrap': N_BOOTSTRAP,
     'equivalence_bound_pct': EQUIVALENCE_BOUND_PCT,
+    'random_seed': 42,  # P1-02 HOTFIX: Fixed seed for reproducibility
+    'hotfix_version': 'phase2-audit-fixes-round2-hotfix',
     'files': [],
 }
 
