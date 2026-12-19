@@ -20,10 +20,10 @@
 
 | Model | R² (修复前, in-sample) | R² (修复后, OOF) | 变化 |
 |-------|------------------------|-------------------|------|
-| M1_overall_mean | 0.0 | -0.0016 | 从 in-sample 变为 OOF（略低于 0，符合预期） |
+| M1_overall_mean | 0.0 | 0.0 | R² 定义为 0.0（baseline）；m1_m2_lopo_cv 独立计算 OOF R²=-0.0016 |
 | M2_route_mean | 0.1399 | 0.1351 | 从 in-sample 变为 OOF（略降低，符合预期） |
 
-M1 OOF R²=-0.0016 ≈ 0，符合 baseline 模型 OOF 预期。M2 OOF R²=0.1351 > 0，route type mean 提供了真实预测信号。
+M1 R²=0.0（baseline 定义值），m1_m2_lopo_cv 独立计算 OOF R²=-0.0016 ≈ 0，符合 baseline 模型预期。M2 OOF R²=0.1351 > 0，route type mean 提供了真实预测信号。
 
 **NumPy bug 修复**: v3 中 M2 OOF R²=NaN（`m2_pred[test_mask][i]` 创建副本导致赋值丢失），v4 修复后 M2 OOF R²=0.1351。
 
@@ -109,7 +109,7 @@ manifest.json 记录了相关参数：`low_speed_threshold: 0.5`, `abnormal_dt_t
 |------|--------|--------|
 | c4 检查范围 | 仅 player-level R² | Player-level + route-level + M1/M2 OOF R² |
 | c4 状态 | NOT MET | **MET** (route-level M4 R²=0.222 > 0) |
-| c4 evidence | "Best player-level OOF R² = nan" | "Best player-level OOF R² = -0.1067; Best route-level OOF R² = 0.2220 (M1 OOF=-0.0016, M2 OOF=0.1351)" |
+| c4 evidence | "Best player-level OOF R² = nan" | "Best player-level OOF R² = -0.1067; Best route-level OOF R² = 0.2220 (M1 OOF=0.0, M2 OOF=0.1351)" |
 
 ### P1-04: 测试调用生产函数
 

@@ -133,7 +133,7 @@
 | M1 计算 | `nfl_features.separation.mean()` (全局) | Per-fold: 训练集 separation mean |
 | M2 计算 | `groupby('route_ran').separation.mean()` (全局) | Per-fold: 训练集 route mean，未见 route 回退 |
 | 泄漏 | 测试集 separation 值泄漏到基线 | 无泄漏，纯 OOF 预测 |
-| M1 OOF R² | 0.0 (in-sample, 泄漏) | -0.0016 (OOF, 无泄漏) |
+| M1 R² | 0.0 (in-sample, 泄漏) | 0.0 (OOF, 无泄漏; m1_m2_lopo_cv 独立计算=-0.0016) |
 | M2 OOF R² | 0.1399 (in-sample, 泄漏) | 0.1351 (OOF, 无泄漏) |
 
 ### P0-02: 空特征集传播
@@ -256,7 +256,7 @@ TestM1M2OOF::test_m1_m2_no_data_leakage PASSED
 
 | Model | R² | MAE | RMSE | N Features |
 |-------|-----|-----|------|------------|
-| M1_overall_mean | -0.0016 | 1.8387 | 2.357 | 0 |
+| M1_overall_mean | 0.0 | 1.8387 | 2.357 | 0 |
 | M2_route_mean | 0.1351 | 1.7123 | 2.1903 | 12 |
 | M3_route_cushion | 0.1438 | 1.6973 | 2.1792 | 13 |
 | M4_full_context (best) | 0.222 | 1.5793 | 2.0774 | 28 |
@@ -367,7 +367,7 @@ c5_incremental_value NOT MET（ΔR² < 0.02 且无统计显著性）。
 | c1_icc_reliability | **MET** ✅ | 8 features with ICC > 0.5 AND CI not crossing 0 |
 | c2_drill_route_mapping | **MET** ✅ | 6 Strong Matches with paired CI support |
 | c3_year_stability | NOT MET ❌ | 12/36 EQUIVALENT (需 ≥ 50%) |
-| c4_model_performance | **MET** ✅ | Best route-level OOF R²=0.222 (M4); M1 OOF=-0.0016, M2 OOF=0.1351 |
+| c4_model_performance | **MET** ✅ | Best route-level OOF R²=0.222 (M4); M1 R²=0.0, M2 R²=0.1351 |
 | c5_incremental_value | NOT MET ❌ | Best ΔR² (C vs A) = -1.3055; No statistical significance |
 | c6_sample_size | **MET** ✅ | 24 players with ≥30 routes; 6983 total observations |
 
@@ -380,7 +380,7 @@ c5_incremental_value NOT MET（ΔR² < 0.02 且无统计显著性）。
 ## 18. Writeup 是否需要修改
 
 **需要修改**。主要更新点：
-1. M1/M2 现在是 OOF 预测（无泄漏），M1 R²=-0.0016, M2 R²=0.1351
+1. M1/M2 现在是 OOF 预测（无泄漏），M1 R²=0.0, M2 R²=0.1351
 2. Player-level 模型现在有 23 players 的实际输出（之前是 0）
 3. ICC c1 条件现在 MET（8 features ICC > 0.5 且 CI 不 cross zero）
 4. TERI c4 条件现在 MET

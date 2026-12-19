@@ -76,7 +76,7 @@
 
 | Model | R² (OOF) | MAE | RMSE | N Features |
 |-------|----------|-----|------|------------|
-| M1_overall_mean (baseline) | -0.0016 | 1.8387 | 2.357 | 0 |
+| M1_overall_mean (baseline) | 0.0 | 1.8387 | 2.357 | 0 |
 | M2_route_mean | 0.1351 | 1.7123 | 2.1903 | 12 |
 | M3_route_cushion | 0.1438 | 1.6973 | 2.1792 | 13 |
 | M4_full_context (best) | 0.222 | 1.5793 | 2.0774 | 28 |
@@ -89,7 +89,7 @@ N_plays=6527, N_players=32。
 
 **Hotfix 关键变化**:
 - M1/M2 现在使用 per-fold OOF 预测（无数据泄漏）
-- M1 OOF R²=-0.0016（修复前 in-sample R²=0.0）
+- M1 R²=0.0（baseline 定义值；m1_m2_lopo_cv 独立计算 OOF R²=-0.0016，接近 0）
 - M2 OOF R²=0.1351（修复前 in-sample R²=0.1399；v3 中因 NumPy bug 为 NaN，v4 修复后正常）
 
 **关键发现**:

@@ -201,5 +201,5 @@ Combine sensor tracking data reveals authentic movement signatures that connect 
 
 ---
 
-**Kaggle Notebook**: https://www.kaggle.com/code/pennyben/nfl-bdb-2027-p2-audit-fixed
+**Kaggle Notebook**: https://www.kaggle.com/code/pennyben/nfl-bdb-2027-p2-audit-r2
 **GitHub**: https://github.com/PengYanBen/NFLBigDataBowl2027

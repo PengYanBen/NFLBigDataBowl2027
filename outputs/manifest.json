@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T20:40:23.584010",
+  "generated_at": "2026-12-19T06:48:31.032963",
   "script_version": "phase2-audit-fixes-round2",
   "git_commit": "unknown",
   "data_source": "/kaggle/input/competitions/nfl-big-data-bowl-2027/nfl-big-data-bowl-2027/",
@@ -9,67 +9,9 @@
   "abnormal_dt_threshold": 2.0,
   "n_bootstrap": 1000,
   "equivalence_bound_pct": 0.1,
+  "random_seed": 42,
+  "hotfix_version": "phase2-audit-fixes-round2-hotfix",
   "files": [
-    {
-      "filename": "__notebook__.ipynb",
-      "type": "other",
-      "size_bytes": 23179,
-      "sha256": "718d1b7edb9f9f6fe1bb94c2a124b71b3684440e0d20c710fdc28ae7449e8ba1"
-    },
-    {
-      "filename": "phase2_feature_engineering.py",
-      "type": "other",
-      "size_bytes": 83155,
-      "sha256": "f33bdfbdf2a7bd6453f2a42f24ee16f99b54aea5353128c25f5e8a91b9a416d3"
-    },
-    {
-      "filename": "figures/fig1_drill_route_mapping.png",
-      "type": "png",
-      "size_bytes": 104667,
-      "sha256": "4a27c1e9f3e3626d82282122fbd6057fbdc936c1d7d348501289c786e2dd0a29"
-    },
-    {
-      "filename": "figures/fig2_icc_reliability.png",
-      "type": "png",
-      "size_bytes": 157395,
-      "sha256": "ecfc4a7e237fbbdbb73c19b4066069b7eac76b6ba165ea96a0bca676832a11b4"
-    },
-    {
-      "filename": "figures/fig3_model_comparison.png",
-      "type": "png",
-      "size_bytes": 34783,
-      "sha256": "ea0145dd0eb1d0ea7cfcc655a8e69b76c480ea3f530dcaace987d377ef589351"
-    },
-    {
-      "filename": "figures/fig4_incremental_value.png",
-      "type": "png",
-      "size_bytes": 42742,
-      "sha256": "365b258f490a3bb7225fed27a03bfc8c4b2b999ddd668fdad507b93a9da99a47"
-    },
-    {
-      "filename": "figures/fig5_teri_conditions.png",
-      "type": "png",
-      "size_bytes": 87654,
-      "sha256": "a798f3f051bc6975cd33fca4703eff375452992cd4f619241e41972d3e35a016"
-    },
-    {
-      "filename": "figures/fig6_feature_distributions.png",
-      "type": "png",
-      "size_bytes": 103603,
-      "sha256": "a5e23962a4d492a3ddbfb1412f7fed2af26210c6031b447163e53b9ff4258c75"
-    },
-    {
-      "filename": "figures/fig7_separation_vs_features.png",
-      "type": "png",
-      "size_bytes": 199286,
-      "sha256": "8e1f309f2e9a6fa44badd6f90c4fb5964f6128ab1eb39a74481303fb73d3c1aa"
-    },
-    {
-      "filename": "figures/fig8_route_distribution.png",
-      "type": "png",
-      "size_bytes": 86686,
-      "sha256": "fe7d9b22174fc9529e3b1d8200a080079232f26b55efb02f2981156ca1644d1d"
-    },
     {
       "filename": "tables/combine_te_features.csv",
       "type": "csv",
@@ -117,8 +59,8 @@
     {
       "filename": "tables/drill_route_mapping.csv",
       "type": "csv",
-      "size_bytes": 2489,
-      "sha256": "fdf5fe99155c004a405c0202b3d42ba65593b2707f1dbca734d3069346323adc",
+      "size_bytes": 2495,
+      "sha256": "37be28dda682f160bd9eb42d46e15e801acbd40ae4de60a3ffe727a6e3c5c666",
       "n_rows": 9,
       "n_cols": 21,
       "columns": [
@@ -148,8 +90,8 @@
     {
       "filename": "tables/icc_reliability.csv",
       "type": "csv",
-      "size_bytes": 7899,
-      "sha256": "9f038d84d034cd035214247171c29991a587d55ad5b4e7595b6b8117ddd6e1c6",
+      "size_bytes": 7892,
+      "sha256": "160afa1d80ca5a5fccf764838baaa6f5beca968bd92f77df312560679d9e49d6",
       "n_rows": 100,
       "n_cols": 13,
       "columns": [
@@ -171,8 +113,8 @@
     {
       "filename": "tables/incremental_value.csv",
       "type": "csv",
-      "size_bytes": 700,
-      "sha256": "be819fdccc0245b71ddb567b1c7cf5ab6515fc745ca82a8c85cda96e34f08388",
+      "size_bytes": 769,
+      "sha256": "4c7b0390e2d6880b3c248f2d527f6c4cb56acbaae19db2cab39cb20abcf1c13a",
       "n_rows": 8,
       "n_cols": 8,
       "columns": [
@@ -189,8 +131,8 @@
     {
       "filename": "tables/model_comparison.csv",
       "type": "csv",
-      "size_bytes": 927,
-      "sha256": "36dc463f2d09034d293fc72a4d1d270d15be6cee9702d7d10b02a4e9a23736f9",
+      "size_bytes": 1129,
+      "sha256": "11eddc0c527cc3b797561394ce5adda9f35314789c16d3655cebbb044ace7bd1",
       "n_rows": 12,
       "n_cols": 11,
       "columns": [
@@ -210,9 +152,9 @@
     {
       "filename": "tables/model_predictions.csv",
       "type": "csv",
-      "size_bytes": 707,
-      "sha256": "4dac5f442e08049ad4d4d10b26ece9dd241593ca4e538b62e7e4c6d183300b70",
-      "n_rows": 0,
+      "size_bytes": 11959,
+      "sha256": "fcdc0418dc8495c4de0ee3d119c34fe9caad5ad1fee21c1429163dfd1bb17f29",
+      "n_rows": 23,
       "n_cols": 28,
       "columns": [
         "nfl_id",
@@ -531,8 +473,8 @@
     {
       "filename": "tables/route_level_model_results.csv",
       "type": "csv",
-      "size_bytes": 673,
-      "sha256": "0e6868b340efefb368d796a285883d866ab0c05ec3efcd88bf54a861052ea607",
+      "size_bytes": 671,
+      "sha256": "3d37350a668163380cd78bd05af650b8c32e33927bccef51a7029580b0958fae",
       "n_rows": 8,
       "n_cols": 10,
       "columns": [
@@ -551,8 +493,8 @@
     {
       "filename": "tables/route_level_predictions.csv",
       "type": "csv",
-      "size_bytes": 1444789,
-      "sha256": "eec703a49d85f440846c4e7a07ca1da3d461d952a72a66bcfe3a722676b03039",
+      "size_bytes": 1442726,
+      "sha256": "7e594e550ee219c2d212b2d926bb5cb43aa01a0171cd42fbf82c3b7bd8888653",
       "n_rows": 6527,
       "n_cols": 16,
       "columns": [
@@ -577,8 +519,8 @@
     {
       "filename": "tables/teri_condition_check.csv",
       "type": "csv",
-      "size_bytes": 892,
-      "sha256": "11be95251cfdb3ebde70db2ba9ae76b93155c6a2c2c86b4f40fae367f8b965bb",
+      "size_bytes": 952,
+      "sha256": "a90893f4931b0d35fc24cc37c04f7500bb70578b27a3b52953821a723ada67a0",
       "n_rows": 6,
       "n_cols": 4,
       "columns": [
@@ -591,10 +533,10 @@
     {
       "filename": "tables/year_stability.csv",
       "type": "csv",
-      "size_bytes": 20170,
-      "sha256": "a8ddf60d46cbf5645d1e7920fb16a893d52163ff9447aac2a03ff4dddf38999e",
+      "size_bytes": 20680,
+      "sha256": "f77fc6d01014940750cde236188da8557e8055d9226eb91462681495904e197b",
       "n_rows": 36,
-      "n_cols": 9,
+      "n_cols": 10,
       "columns": [
         "drill_name",
         "feature",
@@ -604,8 +546,57 @@
         "n_2023",
         "n_2024",
         "n_2025",
-        "pairwise_results"
+        "pairwise_results",
+        "aggregation"
       ]
+    },
+    {
+      "filename": "figures/fig1_drill_route_mapping.png",
+      "type": "png",
+      "size_bytes": 104667,
+      "sha256": "4a27c1e9f3e3626d82282122fbd6057fbdc936c1d7d348501289c786e2dd0a29"
+    },
+    {
+      "filename": "figures/fig2_icc_reliability.png",
+      "type": "png",
+      "size_bytes": 157395,
+      "sha256": "ecfc4a7e237fbbdbb73c19b4066069b7eac76b6ba165ea96a0bca676832a11b4"
+    },
+    {
+      "filename": "figures/fig3_model_comparison.png",
+      "type": "png",
+      "size_bytes": 78953,
+      "sha256": "6ec03b85c3d30c2af11020a2a7389a11fe294a342e0d0824147774d74f1e7ce0"
+    },
+    {
+      "filename": "figures/fig4_incremental_value.png",
+      "type": "png",
+      "size_bytes": 48562,
+      "sha256": "913e4b828a32cc088a6f7818ec6c2b7824cd2c0aea9f9a17a91085692ad02d2d"
+    },
+    {
+      "filename": "figures/fig5_teri_conditions.png",
+      "type": "png",
+      "size_bytes": 92615,
+      "sha256": "8f608dcbe74763e452fc341205c2ede65d17021c24954963c35fca91329abfdb"
+    },
+    {
+      "filename": "figures/fig6_feature_distributions.png",
+      "type": "png",
+      "size_bytes": 103603,
+      "sha256": "a5e23962a4d492a3ddbfb1412f7fed2af26210c6031b447163e53b9ff4258c75"
+    },
+    {
+      "filename": "figures/fig7_separation_vs_features.png",
+      "type": "png",
+      "size_bytes": 199286,
+      "sha256": "8e1f309f2e9a6fa44badd6f90c4fb5964f6128ab1eb39a74481303fb73d3c1aa"
+    },
+    {
+      "filename": "figures/fig8_route_distribution.png",
+      "type": "png",
+      "size_bytes": 86686,
+      "sha256": "fe7d9b22174fc9529e3b1d8200a080079232f26b55efb02f2981156ca1644d1d"
     }
   ]
 }

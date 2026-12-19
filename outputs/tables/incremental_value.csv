@@ -1,8 +1,8 @@
 comparison,level,regularization,delta_r2,delta_mae,wilcoxon_stat,p_value,interpretation
-C_vs_A,player,linear,,,N/A,N/A,Skill drill features add marginal value
-C_vs_A,player,ridge,,,N/A,N/A,Skill drill features add marginal value
-C_reduced_vs_A,player,linear,,,,,Reduced skill drill features do NOT add significant value
-C_reduced_vs_A,player,ridge,,,,,Reduced skill drill features do NOT add significant value
+C_vs_A,player,linear,-1.3055,-0.1572,56.0,0.0112,Skill drill features do NOT add significant value
+C_vs_A,player,ridge,-1.394,-0.1641,46.0,0.0039,Skill drill features do NOT add significant value
+C_reduced_vs_A,player,linear,-1.0536,,,,Reduced skill drill features do NOT add significant value
+C_reduced_vs_A,player,ridge,-0.0868,,,,Reduced skill drill features do NOT add significant value
 M5_vs_M4,route,ridge,-0.0071,,,,Features do NOT add value at route level
 M6_vs_M4,route,ridge,-0.0567,,,,Features do NOT add value at route level
 M7_vs_M4,route,ridge,-0.0571,,,,Features do NOT add value at route level
