@@ -1,6 +1,7 @@
 # Kaggle competition data files (download from competition page)
 *.csv
 !audit_outputs/*.csv
+!outputs/tables/*_verified.csv
 
 # Large notebook outputs
 __pycache__/

@@ -1,0 +1,8 @@
+model,r2,mae,rmse,n_plays,n_players,n_features,r2_verified,mae_verified,source_file
+M1_overall_mean,-0.0016,1.8387,2.357,6527,32,0,True,True,route_level_model_results.csv
+M2_route_mean,0.1351,1.7123,2.1903,6527,32,12,True,True,route_level_model_results.csv
+M3_route_cushion,0.1438,1.6973,2.1792,6527,32,13,True,True,route_level_model_results.csv
+M4_full_context,0.2219,1.5793,2.0774,6527,32,28,True,True,route_level_model_results.csv
+M5_traditional,0.2138,1.59,2.0883,6527,32,36,True,True,route_level_model_results.csv
+M6_skill_drill,0.1613,1.6105,2.1569,6527,32,128,True,True,route_level_model_results.csv
+M7_combined,0.1603,1.6122,2.1581,6527,32,136,True,True,route_level_model_results.csv

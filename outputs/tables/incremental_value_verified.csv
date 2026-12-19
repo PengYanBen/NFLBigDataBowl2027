@@ -1,0 +1,5 @@
+comparison,level,delta_r2,manual_delta_r2,delta_verified,interpretation,source_file
+M5_vs_M4,route,-0.0082,-0.008099999999999996,True,Features do NOT add value at route level,incremental_value.csv
+M6_vs_M4,route,-0.0606,-0.06059999999999999,True,Features do NOT add value at route level,incremental_value.csv
+M7_vs_M4,route,-0.0616,-0.06159999999999999,True,Features do NOT add value at route level,incremental_value.csv
+M7_vs_M5,route,-0.0535,-0.05349999999999999,True,Features do NOT add value at route level,incremental_value.csv
