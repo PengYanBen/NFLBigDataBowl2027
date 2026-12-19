@@ -19,7 +19,7 @@ import os
 
 # Add src to path so we can import the production module
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
-from stats_utils import lopo_cv_fixed, m1_m2_lopo_cv
+from stats_utils import lopo_cv_fixed, m1_m2_lopo_cv, route_lopo_cv
 
 
 # ============================================================
