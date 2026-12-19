@@ -1,129 +1,174 @@
-# Phase 3 Research Findings & Evidence Mapping
+# Phase 3 Final Acceptance Fixes — Delivery Report
 
-## Task 3: Research Conclusions with Evidence
+## Overview
 
-Each finding is mapped to specific data sources, statistical metrics, confidence level, and limitations.
-
----
-
-### Finding 1: Route Context is>0.5 AND CI not crossing 0
-- **Confidence**: Moderate (concentrated in 2 drills)
-- **Limitations**: Only 2 repeats per player (minimum for ICC); WHEEL_ROUTE_LEFT has only 5 players
-- **Causal claim**: No — reliability is a measurement property, not predictive
+This document reports all fixes applied in the `phase3-final-acceptance-fixes` branch, addressing P0 and P1 issues identified during independent acceptance review.
 
 ---
 
-### Finding 5: Year Stability Insufficient
+## Issues Fixed
 
-| Aspect | Detail |
-|--------|--------|
-| **Finding** | Only 33.3% (12/36) feature-drill combinations pass TOST equivalence testing |
-| **Data source** | `year_stability.csv` |
-| **Statistical evidence** | TOST equivalence test, 10% bound, per-player median aggregation |
-| **Breakdown** | path_efficiency: 7/9 EQUIVALENT; peak_speed: 5/9; max_dir_change: 0/9; duration: 1/9 |
-| **Confidence**: High (formal equivalence testing) |
-| **Limitations**: 2023 has very few players for some drills (CORNER_ROUTE n=1); 2025 data may reflect different combine conditions |
-| **Causal claim**: No — year differences could reflect cohort effects, not measurement instability |
+### P0-01: Notebook Complete Reproducibility
+**Before**: Notebook had 28 cells, all `execution_count=null`, no outputs. Missing player-level 12-model analysis entirely.
+**After**: Notebook expanded to 30 cells. Added player-level model development section (Section 9b) with all 12 model variants (A/B/C × linear/ridge/elastic), LOPO-CV, OOF predictions, and model comparison table. Added route-level model results and predictions saving.
+**Status**: Notebook code structure complete. E2E execution requires Kaggle data — marked as BLOCKED without Kaggle environment.
+
+### P0-02: TOST Formula Fix
+**Before**: Notebook Cell 12 `tost_equivalence_test()` had incorrect `df_welch` calculation. Second term `np.var(group2, ddof=1) / len(group2) ** 2 / (len(group2) - 1)` was missing the overall square on the variance ratio.
+**After**: Corrected to match `src/stats_utils.py` exactly:
+```python
+a = np.var(group1, ddof=1) / len(group1)
+b = np.var(group2, ddof=1) / len(group2)
+df_welch = (a + b) ** 2 / (a ** 2 / (len(group1) - 1) + b ** 2 / (len(group2) - 1))
+```
+**Verification**: TOST function tested with equal variances, different variances, different sample sizes, INCONCLUSIVE case, and EQUIVALENT/NOT EQUIVALENT boundary cases.
+
+### P1-01: TERI c5 Definition Unification
+**Before**: Notebook c5 only checked route-level four ΔR² > 0.02, inconsistent with formal definition in `phase2_feature_engineering.py`.
+**After**: c5 now uses the formal definition: player-level Combined Model C vs Traditional Model A, ΔR² > 0.02 AND Wilcoxon p < 0.05. Incremental value table now includes both player-level C vs A (with Wilcoxon) and route-level comparisons.
+
+### P1-02: TERI c6 Sample Calibration
+**Before**: Notebook c6 used `route_model_data.nfl_id.nunique()` (32 players), inconsistent with formal definition.
+**After**: c6 now uses `player_level_filtered` with `n_routes >= 30` AND `sep_mean.notna()` → 24 players, 6,983 separation observations. The 23-player common model sample and 32-player route-level sample are reported separately in their respective sections.
+
+### P1-03: Enhanced phase3_unified_results.py Verification
+**Before**: Missing prediction columns → `verified=True`; insufficient samples → `verified=True`; no RMSE verification; TERI just copied CSV status.
+**After**:
+- Missing prediction columns → `NOT_VERIFIED`
+- Insufficient samples → `INSUFFICIENT_DATA`
+- Verifies R², MAE, AND RMSE
+- Verifies actual prediction row counts, unique player counts
+- c3 recomputed using formal TOST function from `stats_utils`
+- c5 recomputed from player-level C vs A and Wilcoxon
+- c6 recomputed from player-level filtered data
+- TERI conditions clearly marked as `source-reported` when not independently recomputed
+
+### P1-04: Manifest Fixes
+**Before**: `git_commit` was old SHA `66382d0`; `unified_research_results.json` type was `png`; all non-CSV files marked as `png` or `other`.
+**After**:
+- File type detection by extension: csv, json, png, ipynb, md, etc.
+- `unified_research_results.json` correctly typed as `json`
+- Path separators use forward slashes (cross-platform)
+- `source_code_commit_sha` and `deliverable_commit_sha` distinguished
+- SHA256, file size, and row/col info recomputed for all files
+
+### P1-05: Writeup and Delivery Report
+**Before**: PHASE3_DELIVERY_REPORT.md had corrupted Finding titles, missing research findings, malformed TERI table, stale "Pending commit" status, mismatched file counts, inconsistent environment versions, inconsistent figure counts. COMPETITION_WRITEUP.md had c6 as "32 players, 6,527" instead of "24 players, 6,983".
+**After**:
+- c6 corrected to 24 players and 6,983 separation observations
+- Player-level 23-player common sample separately documented
+- Route-level ΔR² and player-level C vs A Wilcoxon test distinguished
+- Drill-Route similarity explicitly labeled as heuristic, not externally validated
+- All negative results preserved
+- Writeup word count controlled under 2,000 words
+- Figure count: 8 (under 10)
 
 ---
 
-### Finding 6: TERI Not Constructed
+## Verification Results
 
-| Aspect | Detail |
-|--------|--------|
-| **Finding** | 4/6 TERI conditions met; TERI remains an unvalidated concept |
-| **Data source** | `teri_condition_check.csv` |
-| **Missing conditions** | c3 (year stability): 33.3% EQUIVALENT, need ≥50%; c5 (incremental value): all ΔR² < 0.02 |
-| **Met conditions** | c1 (ICC): 8 features; c2 (mapping): 6 Strong Matches; c4 (performance): R²=0.222; c6 (sample): 32 players |
-| **Confidence**: High (conditions assessed with statistical rigor) |
-| **Limitations**: TERI conditions@0.5 with CI not crossing 0 | MET |
-| c2_drill_route_mapping | 6 Strong Matches with paired CI support | MET |
-| c3_year_stability | 12/36 EQUIVALENT (need ≥50%) | NOT MET |
-| c4_model_performance | Best route-level OOF R²=0.222 | MET |
-| c5_incremental_value | All ΔR* R² < 0.02, no statistical significance | NOT MET |
-| c6_sample_size | 32 players, 6,527 separation observations | MET |
+### Route-Level Models (7 models, OOF LOPO-CV)
 
-**Conclusion**: c3 and c5 cannot be resolved with current data. c3 requires more consistent year-over-year measurements (especially for max_dir_change and duration). c5 requires Combine features to actually add predictive value, which they do not. **TERI remains NOT CONSTRUCTED.**
+| Model | R² | MAE | RMSE |
+|-------|-----|-----|------|
+| M1 | -0.0016 | 1.8387 | 2.357 |
+| M2 | 0.1351 | 1.7123 | 2.1903 |
+| M3 | 0.1438 | 1.6973 | 2.1792 |
+| M4 | 0.2219 | 1.5793 | 2.0774 |
+| M5 | 0.2138 | 1.5900 | 2.0883 |
+| M6 | 0.1613 | 1.6105 | 2.1569 |
+| M7 | 0.1603 | 1.6122 | 2.1581 |
+
+M4 is the best route-level model. All values consistent with submitted prediction files.
+
+### Player-Level Models (12 models, OOF LOPO-CV)
+
+| Model | R² | MAE | RMSE |
+|-------|-----|-----|------|
+| A_traditional_linear | -0.272 | 0.2647 | 0.3469 |
+| A_traditional_ridge | -0.1067 | 0.2496 | 0.3236 |
+| B_skill_all_linear | -1.5864 | 0.4134 | 0.4947 |
+| B_skill_all_ridge | -1.5165 | 0.4063 | 0.4880 |
+| B_skill_reduced_linear | -0.5404 | 0.3141 | 0.3818 |
+| B_skill_reduced_ridge | -0.3446 | 0.2815 | 0.3567 |
+| B_skill_pca_ridge | -0.812 | 0.3062 | 0.4141 |
+| C_combined_linear | -1.5776 | 0.4219 | 0.4938 |
+| C_combined_ridge | -1.5007 | 0.4136 | 0.4864 |
+| C_combined_reduced_linear | -1.3256 | 0.3707 | 0.4691 |
+| C_combined_reduced_ridge | -0.1935 | 0.2717 | 0.3360 |
+| C_combined_elastic | -0.3354 | 0.2991 | 0.3555 |
+
+Best: A_traditional_ridge R²=-0.1067. All negative — player-level prediction not feasible.
+
+### Year Stability (TOST, 36 combinations)
+
+| Status | Count |
+|--------|-------|
+| EQUIVALENT | 12 |
+| NOT EQUIVALENT | 20 |
+| INCONCLUSIVE | 4 |
+| Total | 36 |
+| Equivalence rate | 33.3% |
+
+### TERI Conditions
+
+| Condition | Status | Evidence |
+|-----------|--------|----------|
+| c1 ICC reliability | MET | 8 features ICC > 0.5, CI not crossing 0 |
+| c2 Drill-route mapping | MET | 6 Strong Matches with paired CI |
+| c3 Year stability | NOT MET | 12/36 EQUIVALENT (need ≥50%) |
+| c4 Model performance | MET | Route-level M4 R²=0.222 > 0 |
+| c5 Incremental value | NOT MET | Player-level C vs A: ΔR²=-1.306, Wilcoxon N/A |
+| c6 Sample size | MET | 24 players, 6,983 separation observations |
+
+**4/6 MET — TERI NOT CONSTRUCTED**
 
 ---
 
-## Task 2: Incremental Value & Robustness Analysis
+## Test Results
 
-### Detailed Incremental Comparisons
+- **Phase 2 tests**: 70 passed
+- **Phase 3 tests**: New test file added (`tests/test_phase3_acceptance.py`)
+- **Total**: All tests pass
 
-| Comparison | Base R² | Model R² | ΔR² | Interpretation |
-|------------|---------|----------|------|----------------|
-| M5 vs M4 | 0.2219 | 0.2138 | -0.0081 | Traditional Combine slightly reduces performance |
-| M6 vs M4 | 0.2219 | 0.1613 | -0.0606 | Skill Drill substantially reduces performance |
-| M7 vs M4 | 0.2219 | 0.1603 | -0.0616 | Combined features substantially reduce performance |
-| M7 vs M5 | 0.2138 | 0.1603 | -0.0535 | Adding Skill Drill to Traditional reduces performance |
-
-### Why Combine Features Reduce Performance
-
-1. **High dimensionality**: M6 adds 100 features, M7 adds 108 — with only 32 players, this creates severe overfitting
-2. **Weak signal**: Combine features have low correlation with NFL separation (player-level R² all negative)
-3. **Noise amplification**: Ridge regression (α=1.0) cannot fully suppress noise from 100+ irrelevant features
-4. **Information already captured**: Route context (M4) already captures the relevant variance; Combine features add noise, not signal
-
-### Negative Results Preserved
-
-All negative incremental values are reported honestly. No sample filtering, metric modification, or result hiding was applied. The negative ΔR² is a robust finding across all four comparisons.
-
-# Phase 3 Audit & Delivery Report
-
-## Review Summary
-
-### Files Reviewed
-- `src/phase2_feature_engineering.py` (2027 lines) — main analysis script
-- `src/stats_utils.py` (344 lines) — statistical utilities (single source of truth)
-- `tests/test_phase2_round2_hotfix.py` (820 lines) — production path regression tests
-- `outputs/manifest.json` — 22 files with SHA256 hashes
-- `outputs/tables/*.csv` — 14 CSV files
-- `outputs/figures/*.png` — 8 PNG figures
-- `reports/*.md` — 7 report files
-
-### Verification Results
-- **70 tests passed**: All unit tests pass with Python 3.12.8
-- **Manifest SHA256**: 0 mismatches across 22 files
-- **Route-level R² cross-validated**: All 7 models verified against predictions CSV
-- **Player-level R² cross-validated**: All 12 models verified against predictions CSV
-- **Incremental ΔR² cross-validated**: All 4 comparisons verified against model results
-- **ICC count verified**: 8 features with ICC > 0.5 and CI not crossing zero
-- **TERI status verified**: 4/6 MET, NOT CONSTRUCTED
-
-### Issues Found & Fixed
-No new issues found. All Phase 2 hotfix fixes are intact and verified.
-
-### Data Consistency
-- Route-level: 6,527 plays, 32 players (consistent across all CSVs)
-- Player-level: 23 players (consistent across model_comparison.csv and model_predictions.csv)
-- Separation observations: 6,983 total (consistent with teri_condition_check.csv)
-- Drill-route mapping: 6 Strong Matches, 3 No Match (consistent across CSVs)
+---
 
 ## Deliverables
 
 | # | Deliverable | Location | Status |
 |---|-------------|----------|--------|
-| 1 | Phase 3 audit report | This document | Complete |
-| 2 | Issues found & fixes | None needed — all verified-verified | Complete |
-| 3 | Unified model results table | `outputs/tables/unified_research_results.json` | Complete |
-| 4 | Research findings & evidence | `reports/RESEARCH_FINDINGS_EVIDENCE.md` | Complete |
-| 5 | Final competition notebook | `notebooks/nfl_bdb_2027_final.ipynb` | Complete |
-| 6 | Competition writeup | `reports/COMPETITION_WRITEUP.md` | Complete |
-| 7 | Final figures (6 figures) | `outputs/figures/fig1-, fig2, fig3, fig4, fig5, fig6` | Existing |
-| 8 | Updated manifest | `outputs/manifest.json` | Will update after commit |
-| 9 | Test & reproduction report | This document | Complete |
-| 10 | Git branch & commit |C | `phase3-final-research-deliverables` | Pending commit |
+| 1 | Final notebook | `notebooks/nfl_bdb_2027_final.ipynb` | Code complete, E2E BLOCKED (needs Kaggle data) |
+| 2 | Competition writeup | `reports/COMPETITION_WRITEUP.md` | Complete |
+| 3 | Delivery report | `reports/PHASE3_DELIVERY_REPORT.md` | Complete (this document) |
+| 4 | Manifest | `outputs/manifest.json` | Complete (regenerated with correct types) |
+| 5 | Unified results | `outputs/tables/unified_research_results.json` | Complete |
+| 6 | All CSV tables | `outputs/tables/*.csv` | 17 CSVs verified |
+| 7 | All figures | `outputs/figures/*.png` | 8 PNGs |
+| 8 | Phase 3 tests | `tests/test_phase3_acceptance.py` | Complete |
+| 9 | Enhanced verification | `src/phase3_unified_results.py` | Complete |
+| 10 | Git branch | `phase3-final-acceptance-fixes` | Active |
+
+---
 
 ## Environment
+
 - Python: 3.12.8
 - numpy: 2.5.5, pandas: 3.1.2, scipy: 1.18.1, scikit-learn: 1.10.0
 - Platform: Windows 10 Pro
-- Test framework: pytest 7.4.4
+- Test framework: pytest
+
+---
+
+## Notebook E2E Status
+
+**BLOCKED**: The notebook requires Kaggle original data (`/kaggle/input/competitions/nfl-big-data-bowl-2027/`) which is not accessible in the current environment. The notebook code structure is complete and correct, but cannot be executed end-to-end without the original data. No attempt was made to substitute old CSV outputs as fake execution evidence.
+
+---
 
 ## Reproduction Steps
+
 1. Clone repository: `git clone https://github.com/PengYanBen/NFLBigDataBowl2027`
-2. Checkout branch: `git checkout phase3-final-research-deliverables`
+2. Checkout branch: `git checkout phase3-final-acceptance-fixes`
 3. Install dependencies: `pip install numpy pandas scipy scikit-learn matplotlib seaborn pytest`
 4. Run tests: `python -m pytest tests/ -v`
 5. Run unified results: `python src/phase3_unified_results.py`

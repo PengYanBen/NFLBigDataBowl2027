@@ -3,5 +3,5 @@ c1_icc_reliability,True,8 features with ICC > 0.5 AND CI not crossing 0,"ICC(1,1
 c2_drill_route_mapping,True,"6 Strong Matches, 6 with paired CI support; 0 Exploratory",Paired bootstrap CI lower bound > 0.4 for both geo and move similarity
 c3_year_stability,False,"12/36 EQUIVALENT, 20 NOT EQUIVALENT, 4 INCONCLUSIVE","TOST equivalence test (pairwise, 10% bound), >= 50% equivalent"
 c4_model_performance,True,"Best player-level OOF R2 = -0.1067; Best route-level OOF R2 = 0.2220 (M1 OOF=-0.0016, M2 OOF=0.1351)","LOPO-CV OOF R2 > 0 (player-level OR route-level, per research definition)"
-c5_incremental_value,False,Best delta_R2 (C vs A) = -1.3055; Statistical significance: No,ΔR² > 0.02 AND Wilcoxon p < 0.05
+c5_incremental_value,False,"Best delta_R2 (C vs A) = -1.3056; Wilcoxon p = 0.0112 (linear); delta_R2 = -1.3940, p = 0.0039 (ridge)","Player-level C vs A: ΔR² > 0.02 AND Wilcoxon p < 0.05"
 c6_sample_size,True,24 players with separation data (>= 30 routes); 6983 total separation observations,At least 20 players with >= 30 route observations and valid separation

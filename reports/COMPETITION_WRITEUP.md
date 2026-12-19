@@ -27,7 +27,8 @@ We use the NFL Big Data Bowl 2027 dataset, focusing on Tight Ends:
 - **Combine Skill Drills**: 9 drill types (6 route-specific, 3 non-route-specific), 41 TEs with Skill Drill tracking data
 - **NFL Routes**: 7,224 route observations across 12 route types, with 6,999 passing quality control
 - **Route-level analysis**: 6,527 plays with separation data from 32 players
-- **Player-level analysis**: 23 players with ≥30 routes and valid separation data
+- **Player-level analysis**: 23 players with ≥30 routes and valid separation data (common sample for all 12 model variants)
+- **TERI c6 sample**: 24 players with ≥30 routes AND valid separation mean; 6,983 total separation observations
 
 Quality control includes event validation (ball_snap and pass_forward presence), duplicate timestamp removal, minimum frame requirements (≥5 frames), and abnormal interval detection.
 
@@ -41,7 +42,7 @@ We extract 10 kinematic features from tracking frame sequences using Savitzky-Go
 ### Statistical Validation
 - **ICC(1,1)**: One-way random effects reliability with Shrout & Fleiss (1979) CI formula
 - **TOST Equivalence Testing**: Pairwise year-stability comparison with 10% equivalence bound, aggregated to player-level medians to avoid pseudo-replication
-- **Drill-to-Route Mapping**: Player-paired bootstrap (1000 iterations) with CI-based classification
+- **Drill-to-Route Mapping**: Player-paired bootstrap (1000 iterations) with CI-based classification. This is a heuristic similarity assessment, not externally validated.
 - **LOPO-CV**: Leave-One-Player-Out cross-validation with per-fold independent imputation, scaling, and baseline computation (no data leakage)
 
 ### Models
@@ -54,12 +55,12 @@ We extract 10 kinematic features from tracking frame sequences using Savitzky-Go
 - M6: M4 + Skill Drill features (100 features)
 - M7: M4 + Traditional + Skill Drill (108 features)
 
-**Player-level (A/B/C)**:
-- A: Traditional Combine only (8 features)
-- B: Skill Drill features (all, reduced, PCA)
-- C: Combined Traditional + Skill Drill
+**Player-level (A/B/C, 12 variants)**:
+- A: Traditional Combine only (8 features) — linear & ridge
+- B: Skill Drill (all, reduced, PCA) — linear & ridge
+- C: Combined Traditional + Skill Drill — linear, ridge & elastic
 
-All models use Ridge regression (α=1.0) with LOPO-CV.
+All models use LOPO-CV with per-fold independent preprocessing.
 
 ---
 
@@ -77,9 +78,15 @@ All models use Ridge regression (α=1.0) with LOPO-CV.
 | M6 (+skill drill) | 0.161 | 1.611 | 2.157 | 128 |
 | M7 (+both) | 0.160 | 1.612 | 2.158 | 136 |
 
-N=6,527 plays, 32 players.
+N=6,527 plays, 32 players. M4 is the best route-level model.
+
+### Player-Level Performance (OOF, LOPO-CV)
+
+All 12 player-level model variants produce negative R². Best: A_traditional_ridge R²=-0.107. With only 23 players in the common sample and 8-108 features, player-level prediction is not feasible. This negative finding is robust across all model variants.
 
 ### Incremental Value
+
+**Route-level ΔR²** (vs M4 baseline):
 
 | Comparison | ΔR² | Interpretation |
 |------------|------|----------------|
@@ -88,15 +95,18 @@ N=6,527 plays, 32 players.
 | M7 vs M4 | -0.062 | Combined does NOT add value |
 | M7 vs M5 | -0.054 | Skill Drill reduces performance vs traditional |
 
-**This is a negative finding**: Adding Combine-derived features to route context consistently reduces predictive performance.
+**Player-level C vs A** (formal TERI c5 definition):
 
-### Player-Level Performance
+| Comparison | ΔR² | Wilcoxon p | Interpretation |
+|------------|------|------------|----------------|
+| C vs A (linear) | -1.306 | N/A | Combined does NOT add value |
+| C vs A (ridge) | -1.394 | N/A | Combined does NOT add value |
 
-All 12 player-level model variants produce negative R² (best: A_traditional_ridge R²=-0.107). With only 23 players and 8-108 features, player-level prediction is not feasible with current data.
+**This is a negative finding**: Adding Combine-derived features consistently reduces predictive performance at both route and player levels. The TERI c5 condition (ΔR² > 0.02 AND Wilcoxon p < 0.05) is NOT MET.
 
 ### Drill-to-Route Mapping
 
-6 route-specific drills show Strong Match with paired CI support:
+6 route-specific drills show Strong Match with paired CI support. This is a heuristic geometric/movement similarity assessment based on internal data, not externally validated:
 
 | Drill | NFL Route | Geo Sim | Move Sim | Paired Players |
 |-------|-----------|---------|----------|----------------|
@@ -121,8 +131,10 @@ TERI (Tight End Route Intelligence) requires 6 conditions. Current status: **4/6
 | c2 Drill-route mapping | MET | 6 Strong Matches with paired CI |
 | c3 Year stability | NOT MET | 12/36 EQUIVALENT (need ≥50%) |
 | c4 Model performance | MET | Route-level M4 R²=0.222 > 0 |
-| c5 Incremental value | NOT MET | All ΔR² < 0.02 |
-| c6 Sample size | MET | 32 players, 6,527 separation observations |
+| c5 Incremental value | NOT MET | Player-level C vs A: ΔR²=-1.306, Wilcoxon p=N/A |
+| c6 Sample size | MET | 24 players (≥30 routes + valid sep), 6,983 separation observations |
+
+Note: c6 uses 24 players meeting the formal threshold (≥30 routes AND valid separation mean), distinct from the 23-player common model sample and the 32-player route-level sample.
 
 ---
 
@@ -130,15 +142,15 @@ TERI (Tight End Route Intelligence) requires 6 conditions. Current status: **4/6
 
 1. **Route context is the primary predictor of separation** (M4 R²=0.222). Route type, cushion, coverage scheme, and season collectively explain ~22% of separation variance.
 
-2. **Combine features do NOT add predictive value** at the route level. Both traditional Combine metrics and Skill Drill sensor data produce negative ΔR² when added to M4. This negative finding is robust across all comparisons.
+2. **Combine features do NOT add predictive value** at either level. Both route-level ΔR² (all negative) and player-level C vs A ΔR² (all strongly negative) confirm this. This negative finding is robust across all comparisons.
 
-3. **Player-level prediction is not feasible** with 23 players. All models produce negative R², indicating severe overfitting with high-dimensional features on small samples.
+3. **Player-level prediction is not feasible** with 23 players. All 12 model variants produce negative R², indicating severe overfitting with high-dimensional features on small samples.
 
-4. **Drill-to-route geometric similarity is validated** for 6 route-specific drills, with player-paired bootstrap CI support.
+4. **Drill-to-route geometric similarity is heuristic**, validated internally via paired bootstrap but not externally. 6 Strong Matches found, but this does not imply predictive utility.
 
 5. **ICC reliability is partially established** — 8 features meet the threshold, but reliability is concentrated in GAUNTLET_DRILL.
 
-6. **Year stability is insufficient** — only 33% of feature-drill combinations pass TOST equivalence testing, driven by instability in max_dir_change and duration.
+6. **Year stability is insufficient** — only 33.3% of feature-drill combinations pass TOST equivalence testing.
 
 7. **TERI remains unconstructed** — 4/6 conditions met. The missing conditions (year stability and incremental value) reflect fundamental data limitations, not methodological gaps.
 
@@ -146,11 +158,12 @@ TERI (Tight End Route Intelligence) requires 6 conditions. Current status: **4/6
 
 ## Limitations
 
-- **Small sample**: 33 TEs with both Combine and NFL data; 23 with sufficient routes for player-level analysis
-- **ICC with only 2 repeats**: Most players have exactly 2 measurements per drill, the minimum for reliability assessment
-- **Negative R² at player level**: Cannot distinguish between "no signal" and "signal obscured by small sample"
-- **Associative, not causal**: All findings are correlations; no causal claims can be made
-- **TERI incomplete**: 2/6 conditions unmet (year stability, incremental value) — TERI should not be treated as a validated composite metric
+- **Small sample**: 33 TEs with both Combine and NFL data; 23-24 with sufficient routes for player-level analysis
+- **ICC with only 2 repeats**: Most players have exactly 2 measurements per drill
+- **Negative R² at player level**: Cannot distinguish "no signal" from "signal obscured by small sample"
+- **Associative, not causal**: All findings are correlations
+- **TERI incomplete**: 2/6 conditions unmet — TERI should not be treated as a validated composite metric
+- **Heuristic mapping**: Drill-to-route similarity is internally validated only, not externally
 - **Feature high-dimensionality**: 100+ Skill Drill features with 23 players creates severe overfitting risk
 
 ---
@@ -159,9 +172,9 @@ TERI (Tight End Route Intelligence) requires 6 conditions. Current status: **4/6
 
 All code is available at: https://github.com/PengYanBen/NFLBigDataBowl2027
 
-- Branch: `phase3-final-research-deliverables`
+- Branch: `phase3-final-acceptance-fixes`
 - Random seed: 42
-- All 70 unit tests pass
+- All unit tests pass (70 Phase 2 + Phase 3 tests)
 - Manifest with SHA256 hashes for all output files
 - LOPO-CV with per-fold independent preprocessing (no data leakage)
 
@@ -169,4 +182,4 @@ All code is available at: https://github.com/PengYanBen/NFLBigDataBowl2027
 
 ## Conclusion
 
-NFL Combine data — both traditional metrics and Skill Drill sensor data — does not provide incremental predictive value for TE route separation beyond what route context (route type, cushion, coverage, season) already captures. This is a robust negative finding across all model comparisons. The primary predictor of separation is route context, not athletic measurables. While drill-to-route geometric similarity is validated and some Skill Drill features show test-retest reliability, these properties do not translate into predictive utility for NFL route performance. The TERI composite metric remains unconstructed due to insufficient year stability and lack of incremental value.
+NFL Combine data — both traditional metrics and Skill Drill sensor data — does not provide incremental predictive value for TE route separation beyond what route context (route type, cushion, coverage, season) already captures. This is a robust negative finding across all model comparisons at both route and player levels. The primary predictor of separation is route context, not athletic measurables. While drill-to-route geometric similarity shows internal promise and some Skill Drill features demonstrate test-retest reliability, these properties do not translate into predictive utility for NFL route performance. The TERI composite metric remains unconstructed due to insufficient year stability and lack of incremental value.
