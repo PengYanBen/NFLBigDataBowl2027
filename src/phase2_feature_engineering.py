@@ -45,6 +45,7 @@ from stats_utils import (
     tost_equivalence_test,
     lopo_cv_fixed,
     m1_m2_lopo_cv,
+    route_lopo_cv,
 )
 
 warnings.filterwarnings('ignore')
@@ -1432,23 +1433,7 @@ route_model_data = pd.concat([route_model_data, route_dummies, coverage_dummies,
                                coverage_type_dummies, season_dummies], axis=1)
 
 
-def route_lopo_cv(data, features, target='separation', model_type='ridge', alpha=1.0):
-    """
-    P0-04 FIX: Route-level LOPO-CV with player grouping.
-    Same per-fold baseline logic as player-level.
-
-    P1-01 FIX: No global median fill — missing values are passed through to
-    lopo_cv_fixed(), where SimpleImputer fits on each training fold only.
-    This ensures test players' data cannot influence the imputation median.
-    """
-    X = data[features].copy()
-    y = data[target].copy()
-    ids = data['nfl_id'].values
-
-    valid = y.notna()
-    X, y, ids = X[valid], y[valid], ids[valid]
-
-    return lopo_cv_fixed(X, y, ids, model_type=model_type, alpha=alpha)
+# route_lopo_cv is imported from stats_utils (single source of truth)
 
 
 route_model_results = {}

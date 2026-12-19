@@ -314,3 +314,31 @@ def m1_m2_lopo_cv(data, target='separation'):
         'm2_r2': m2_r2, 'm2_mae': m2_mae, 'm2_rmse': m2_rmse,
         'n_predicted': int(valid.sum()),
     }
+
+
+# ============================================================
+# Route-level LOPO-CV entry point
+# ============================================================
+
+def route_lopo_cv(data, features, target='separation', model_type='ridge',
+                  alpha=1.0):
+    """
+    Route-level LOPO-CV with player grouping.
+
+    This is the production entry point for M3–M7 route-level models.
+    It extracts features and target from a DataFrame, filters out rows
+    where the target is NaN, and delegates to ``lopo_cv_fixed``.
+
+    P1-01 FIX: No global median fill — missing values are passed through
+    to ``lopo_cv_fixed``, where ``SimpleImputer`` fits on each training
+    fold only.  This ensures test players' data cannot influence the
+    imputation median.
+    """
+    X = data[features].copy()
+    y = data[target].copy()
+    ids = data['nfl_id'].values
+
+    valid = y.notna()
+    X, y, ids = X[valid], y[valid], ids[valid]
+
+    return lopo_cv_fixed(X, y, ids, model_type=model_type, alpha=alpha)

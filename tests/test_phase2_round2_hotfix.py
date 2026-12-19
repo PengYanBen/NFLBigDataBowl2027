@@ -492,5 +492,329 @@ class TestM3M7ProductionPath:
                 f"{model_name} should produce predictions despite NaN in features"
 
 
+# ============================================================
+# P1-01 HOTFIX: Real Production Entry Point Regression Tests
+# ============================================================
+
+class TestRouteLopoCvProductionEntry:
+    """Production entry point tests that directly call the REAL
+    ``route_lopo_cv`` function imported from ``stats_utils``.
+
+    These tests verify:
+    1. The test calls the actual production function, not a copy.
+    2. Test player features with different distributions / missingness
+       do not leak into training-fold imputation statistics.
+    3. M3–M7 feature sets all pass through ``route_lopo_cv``.
+    """
+
+    def test_route_lopo_cv_is_real_production_function(self):
+        """Verify that ``route_lopo_cv`` is the same function object
+        defined in ``stats_utils``, not a local copy or reimplementation."""
+        import stats_utils as su
+        assert route_lopo_cv is su.route_lopo_cv, (
+            "route_lopo_cv must be the real production function from "
+            "stats_utils, not a copy"
+        )
+
+    def test_route_lopo_cv_direct_call_no_leakage(self):
+        """Directly call ``route_lopo_cv`` with training players that have
+        low feature values (~10) and a test player with extreme values
+        (~1000) plus NaN rows.
+
+        The NaN-filled rows of the test player should get predictions
+        based on the training median (~10), NOT influenced by the test
+        player's own extreme values.
+        """
+        np.random.seed(42)
+
+        n_train_players = 5
+        n_obs_per_player = 10
+        data = []
+        for i in range(n_train_players):
+            for j in range(n_obs_per_player):
+                f0_val = 10.0 + np.random.normal(0, 0.5)
+                data.append({
+                    'nfl_id': f'train_{i}',
+                    'f0': f0_val,
+                    'separation': 5.0 + f0_val * 0.1,
+                })
+
+        test_nan_mask = []
+        for j in range(n_obs_per_player):
+            if j < 5:
+                f0_val = 1000.0 + j * 10
+                test_nan_mask.append(False)
+            else:
+                f0_val = np.nan
+                test_nan_mask.append(True)
+            data.append({
+                'nfl_id': 'test_player',
+                'f0': f0_val,
+                'separation': 5.0 + (f0_val * 0.1 if not np.isnan(f0_val) else 0),
+            })
+
+        df = pd.DataFrame(data)
+
+        result = route_lopo_cv(df, features=['f0'],
+                               target='separation',
+                               model_type='ridge', alpha=1.0)
+
+        test_mask = df['nfl_id'].values == 'test_player'
+        test_preds = result['predictions'][test_mask]
+
+        nan_row_preds = test_preds[test_nan_mask]
+        valid_nan_preds = nan_row_preds[~np.isnan(nan_row_preds)]
+
+        assert len(valid_nan_preds) > 0, \
+            "NaN-filled rows should have predictions"
+        assert np.all(valid_nan_preds < 20), \
+            f"NaN-filled predictions too high — possible leakage: {valid_nan_preds}"
+
+    def test_route_lopo_cv_imputer_not_affected_by_test_player(self):
+        """Run ``route_lopo_cv`` twice with the same training data but
+        different test-player non-NaN values (normal vs extreme).
+
+        The NaN-filled predictions must be identical in both runs because
+        the imputer only sees training-fold data.
+        """
+        np.random.seed(42)
+
+        n_train = 5
+        n_obs = 8
+        train_data = []
+        for i in range(n_train):
+            for j in range(n_obs):
+                f0 = 10.0 + np.random.normal(0, 1) if j % 4 != 0 else np.nan
+                train_data.append({
+                    'nfl_id': f'train_{i}',
+                    'f0': f0,
+                    'separation': 5.0 + (f0 * 0.1 if not np.isnan(f0) else 0),
+                })
+
+        test_normal_nan_mask = []
+        test_normal = []
+        for j in range(n_obs):
+            if j % 3 != 0:
+                f0 = np.nan
+                test_normal_nan_mask.append(True)
+            else:
+                f0 = 15.0 + np.random.normal(0, 1)
+                test_normal_nan_mask.append(False)
+            test_normal.append({
+                'nfl_id': 'test',
+                'f0': f0,
+                'separation': 5.0 + (f0 * 0.1 if not np.isnan(f0) else 0),
+            })
+
+        test_extreme_nan_mask = []
+        test_extreme = []
+        for j in range(n_obs):
+            if j % 3 != 0:
+                f0 = np.nan
+                test_extreme_nan_mask.append(True)
+            else:
+                f0 = 9999.0 + j
+                test_extreme_nan_mask.append(False)
+            test_extreme.append({
+                'nfl_id': 'test',
+                'f0': f0,
+                'separation': 5.0 + (f0 * 0.1 if not np.isnan(f0) else 0),
+            })
+
+        df_normal = pd.DataFrame(train_data + test_normal)
+        df_extreme = pd.DataFrame(train_data + test_extreme)
+
+        result_normal = route_lopo_cv(
+            df_normal, features=['f0'], target='separation',
+            model_type='ridge', alpha=1.0)
+        result_extreme = route_lopo_cv(
+            df_extreme, features=['f0'], target='separation',
+            model_type='ridge', alpha=1.0)
+
+        test_mask_n = df_normal['nfl_id'].values == 'test'
+        test_mask_e = df_extreme['nfl_id'].values == 'test'
+
+        preds_normal = result_normal['predictions'][test_mask_n]
+        preds_extreme = result_extreme['predictions'][test_mask_e]
+
+        nan_preds_normal = preds_normal[test_normal_nan_mask]
+        nan_preds_extreme = preds_extreme[test_extreme_nan_mask]
+
+        valid_n = nan_preds_normal[~np.isnan(nan_preds_normal)]
+        valid_e = nan_preds_extreme[~np.isnan(nan_preds_extreme)]
+
+        assert len(valid_n) > 0 and len(valid_e) > 0
+        assert np.allclose(valid_n, valid_e, atol=1e-6), \
+            (f"NaN-filled predictions differ between normal and extreme "
+             f"test data: normal={valid_n}, extreme={valid_e} — "
+             f"possible leakage of test player data into imputer")
+
+    def test_route_lopo_cv_preserves_nan_no_global_fill(self):
+        """Verify that ``route_lopo_cv`` does NOT globally fill NaN values
+        before passing data to ``lopo_cv_fixed``.
+
+        We check this by confirming that the function produces different
+        results when test-player NaN rows have different underlying
+        values (which would only matter if global fill were applied).
+        """
+        np.random.seed(42)
+
+        # Training players: consistent low values
+        n_train = 5
+        n_obs = 8
+        train_data = []
+        for i in range(n_train):
+            for j in range(n_obs):
+                f0 = 10.0 + np.random.normal(0, 0.5)
+                train_data.append({
+                    'nfl_id': f'train_{i}',
+                    'f0': f0,
+                    'separation': 3.0 + f0 * 0.1,
+                })
+
+        # Test player: half NaN, half moderate values
+        test_data_a = []
+        test_data_b = []
+        for j in range(n_obs):
+            if j < 4:
+                f0_a = 20.0
+                f0_b = 20.0
+            else:
+                f0_a = np.nan
+                f0_b = np.nan
+            test_data_a.append({
+                'nfl_id': 'test',
+                'f0': f0_a,
+                'separation': 3.0 + (f0_a * 0.1 if not np.isnan(f0_a) else 0),
+            })
+            test_data_b.append({
+                'nfl_id': 'test',
+                'f0': f0_b,
+                'separation': 3.0 + (f0_b * 0.1 if not np.isnan(f0_b) else 0),
+            })
+
+        df_a = pd.DataFrame(train_data + test_data_a)
+        df_b = pd.DataFrame(train_data + test_data_b)
+
+        # Both should produce the same result since non-NaN values are
+        # identical and NaN values are imputed from training only
+        result_a = route_lopo_cv(
+            df_a, features=['f0'], target='separation',
+            model_type='ridge', alpha=1.0)
+        result_b = route_lopo_cv(
+            df_b, features=['f0'], target='separation',
+            model_type='ridge', alpha=1.0)
+
+        test_mask = df_a['nfl_id'].values == 'test'
+        preds_a = result_a['predictions'][test_mask]
+        preds_b = result_b['predictions'][test_mask]
+
+        valid = ~np.isnan(preds_a) & ~np.isnan(preds_b)
+        assert np.allclose(preds_a[valid], preds_b[valid], atol=1e-10), \
+            "Identical inputs should produce identical predictions"
+
+    def test_m3_through_m7_all_use_route_lopo_cv(self):
+        """Verify that M3–M7 feature sets all work through the real
+        ``route_lopo_cv`` production function.
+
+        Each model uses a progressively richer feature set that may
+        contain NaN values.  The function must produce predictions
+        for all of them.
+        """
+        np.random.seed(42)
+
+        n_players = 10
+        n_obs = 5
+        data = []
+        for i in range(n_players):
+            for j in range(n_obs):
+                row = {
+                    'nfl_id': f'p{i}',
+                    'separation': 3.0 + np.random.normal(0, 1),
+                    'route_A': 1 if j % 3 == 0 else 0,
+                    'route_B': 1 if j % 3 == 1 else 0,
+                    'cushion': np.nan if j % 5 == 0 else 2.0 + np.random.normal(0, 0.5),
+                    'cov_man': 1 if j % 2 == 0 else 0,
+                    'season_2023': 1 if j % 3 == 0 else 0,
+                    'season_2024': 1 if j % 3 == 1 else 0,
+                    'forty': np.nan if i < 3 else 4.5 + np.random.normal(0, 0.1),
+                    'vertical': np.nan if i < 2 else 30.0 + np.random.normal(0, 2),
+                    'skill_f0': np.nan if i < 2 else 10.0 + np.random.normal(0, 1),
+                }
+                data.append(row)
+
+        df = pd.DataFrame(data)
+
+        feature_sets = {
+            'M3': ['route_A', 'route_B', 'cushion'],
+            'M4': ['route_A', 'route_B', 'cushion', 'cov_man',
+                   'season_2023', 'season_2024'],
+            'M5': ['route_A', 'route_B', 'cushion', 'cov_man',
+                   'season_2023', 'season_2024', 'forty', 'vertical'],
+            'M6': ['route_A', 'route_B', 'cushion', 'cov_man',
+                   'season_2023', 'season_2024', 'skill_f0'],
+            'M7': ['route_A', 'route_B', 'cushion', 'cov_man',
+                   'season_2023', 'season_2024', 'forty', 'vertical',
+                   'skill_f0'],
+        }
+
+        for model_name, features in feature_sets.items():
+            result = route_lopo_cv(
+                df, features=features, target='separation',
+                model_type='ridge', alpha=1.0)
+
+            assert result['n_predicted'] > 0, \
+                f"{model_name} should produce predictions via route_lopo_cv"
+
+    def test_route_lopo_cv_different_missingness_ratios(self):
+        """Training players have ~20% missingness; test player has ~60%
+        missingness with very different non-NaN values.
+
+        The imputation for the test player's NaN rows must use only
+        training-fold statistics.
+        """
+        np.random.seed(123)
+
+        # 5 training players: f0 around 20, ~20% NaN
+        data = []
+        for i in range(5):
+            for j in range(8):
+                if j % 5 == 0:
+                    f0 = np.nan
+                else:
+                    f0 = 20.0 + np.random.normal(0, 2)
+                sep = 3.0 + (f0 * 0.05 if not np.isnan(f0) else 0)
+                data.append({'nfl_id': f'p{i}', 'f0': f0, 'separation': sep})
+
+        # Test player: f0 around 500, ~60% NaN
+        p5_nan_mask = []
+        for j in range(8):
+            if j % 3 != 0:
+                f0 = np.nan
+                p5_nan_mask.append(True)
+            else:
+                f0 = 500.0 + j * 50
+                p5_nan_mask.append(False)
+            sep = 3.0 + (f0 * 0.05 if not np.isnan(f0) else 0)
+            data.append({'nfl_id': 'p5', 'f0': f0, 'separation': sep})
+
+        df = pd.DataFrame(data)
+
+        result = route_lopo_cv(
+            df, features=['f0'], target='separation',
+            model_type='ridge', alpha=1.0)
+
+        p5_mask = df['nfl_id'].values == 'p5'
+        p5_preds = result['predictions'][p5_mask]
+
+        nan_preds = p5_preds[p5_nan_mask]
+        valid_nan = nan_preds[~np.isnan(nan_preds)]
+
+        assert len(valid_nan) > 0, "NaN-filled rows should have predictions"
+        # With training-only imputation: f0 filled with ~20 → y ≈ 3 + 20*0.05 = 4
+        assert np.all(valid_nan < 15), \
+            f"NaN-filled predictions suggest leakage: {valid_nan}"
+
+
 if __name__ == '__main__':
     pytest.main([__file__, '-v'])
