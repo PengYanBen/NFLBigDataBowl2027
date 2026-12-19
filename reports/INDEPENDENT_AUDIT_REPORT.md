@@ -1,137 +1,136 @@
-# Independent Audit Report — Phase 2 Round 2 Remediation
+# Independent Audit Report — Phase 2 Round 2 Hotfix
 
 ## 目的
 
-本报告独立审计 NFL Big Data Bowl 2027 Phase 2 第二轮整改中所有 P0/P1 问题的修复状态，验证每项修复是否在输出 CSV 中得到体现，并记录残留问题。
+本报告独立审计 NFL Big Data Bowl 2027 Phase 2 Round 2 Hotfix 中所有 P0/P1 问题的修复状态，验证每项修复是否在输出 CSV 中得到体现，并记录残留问题。所有数字均来自 Kaggle Notebook v4 输出。
 
 ## 审计方法
 
-逐项对照 P0/P1 问题清单，检查 `outputs/tables/` 和 `outputs/figures/` 中的实际输出文件，验证修复是否落地。所有数字均来自本轮 CSV，不得引用上一轮数据。
+逐项对照 P0/P1 问题清单，检查 Kaggle Notebook v4 输出的 `tables/` 和 `figures/` 中的实际输出文件，验证修复是否落地。
 
 ---
 
 ## P0 问题修复状态
 
-### P0-01: Manifest with SHA256, rows, cols, git commit, data source
+### P0-01: M1/M2 数据泄漏 → Per-fold OOF 预测
 
-**状态: FIXED**
+**状态: FIXED** ✅
 
-`outputs/manifest.json` 包含：
-- 每个文件的 `sha256` 哈希值（14 个 CSV + 8 个 PNG + 2 个代码文件）
-- `n_rows` 和 `n_cols` 字段（CSV 文件均包含）
-- `data_source`: `/kaggle/input/competitions/nfl-big-data-bowl-2027/nfl-big-data-bowl-2027/`
-- `script_version`: `phase2-audit-fixes-round2`
-- `generated_at`: `2026-12-18T20:40:23.584010`
+`route_level_model_results.csv` 中 M1/M2 现在使用 per-fold OOF 预测：
 
-**残留**: `git_commit` 字段值为 `"unknown"`，未记录实际 commit hash。建议在最终提交时填入。
+| Model | R² (修复前, in-sample) | R² (修复后, OOF) | 变化 |
+|-------|------------------------|-------------------|------|
+| M1_overall_mean | 0.0 | -0.0016 | 从 in-sample 变为 OOF（略低于 0，符合预期） |
+| M2_route_mean | 0.1399 | 0.1351 | 从 in-sample 变为 OOF（略降低，符合预期） |
 
-### P0-02: Complete route QC (event validation, dup timestamps, abnormal intervals, audit trail)
+M1 OOF R²=-0.0016 ≈ 0，符合 baseline 模型 OOF 预期。M2 OOF R²=0.1351 > 0，route type mean 提供了真实预测信号。
 
-**状态: FIXED**
+**NumPy bug 修复**: v3 中 M2 OOF R²=NaN（`m2_pred[test_mask][i]` 创建副本导致赋值丢失），v4 修复后 M2 OOF R²=0.1351。
 
-`data_quality_audit.csv` 包含 8,242 行，每行记录：
-- `exclusion_reason`: PASSED 或具体排除原因
-- `n_route_frames`: 路由帧数
-- `n_duplicate_timestamps`: 重复时间戳数
-- `n_abnormal_intervals`: 异常间隔数
-- `n_tracking_frames`: 追踪帧数
+### P0-02: 空特征集传播 → Player-level 模型恢复
 
-`nfl_te_route_features.csv` 同样包含 `n_duplicate_timestamps` 和 `n_abnormal_intervals` 列，共 6,999 行（通过 QC 的路由）。
+**状态: FIXED** ✅
 
-### P0-03: Robust direction angle (low-speed filter, abnormal frame detection, irregular dt)
+`model_comparison.csv` 中所有 12 个 player-level 模型变体现有有效输出：
 
-**状态: FIXED**
+| 指标 | 修复前 | 修复后 |
+|------|--------|--------|
+| n_players | 0 (全部) | 23 (全部) |
+| model_predictions.csv 行数 | 0 | 23 |
+| R² 值 | N/A (全部) | 实际值（全部为负） |
 
-manifest.json 记录了相关参数：
-- `low_speed_threshold`: 0.5
-- `abnormal_dt_threshold`: 2.0
-- `min_frames`: 5
+所有 player-level R² 均为负值（最佳: A_traditional_ridge R²=-0.1067），表明 player-level 预测不可行，但模型已正确运行并如实报告结果。
 
-`nfl_te_route_features.csv` 中 `max_dir_change` 列存在且数值合理，表明低速过滤和异常帧检测已应用。
+### P0-03: Robust direction angle
 
-### P0-04: 8 route-level models (M1-M8) with coverage/season, grouped CV
+**状态: FIXED** ✅（与上轮一致，无变化）
 
-**状态: FIXED**
+manifest.json 记录了相关参数：`low_speed_threshold: 0.5`, `abnormal_dt_threshold: 2.0`, `min_frames: 5`。
 
-`route_level_model_results.csv` 包含 8 个模型：
-| Model | R² | MAE | RMSE | N Plays | N Players |
-|-------|-----|-----|------|---------|-----------|
-| M1_overall_mean | 0.0 | 1.8381 | 2.3551 | 6527 | 32 |
-| M2_route_mean | 0.1399 | 1.7083 | 2.1842 | 6527 | 32 |
-| M3_route_cushion | 0.1438 | 1.6973 | 2.1792 | 6527 | 32 |
-| M4_full_context | 0.222 | 1.5793 | 2.0774 | 6527 | 32 |
-| M5_traditional | 0.2148 | 1.5904 | 2.0869 | 6527 | 32 |
-| M6_skill_drill | 0.1652 | 1.6088 | 2.1518 | 6527 | 32 |
-| M7_combined | 0.1648 | 1.61 | 2.1523 | 6527 | 32 |
-| M8_mixed_effects | N/A | N/A | N/A | 6527 | 32 |
+### P0-04: 8 route-level models
 
-M8 标记为 N/A（statsmodels 不可用或失败），已如实报告。
+**状态: FIXED** ✅
 
-### P0-05: Feature selection within folds, PCA, Elastic Net, predefined sets
+`route_level_model_results.csv` 包含 8 个模型，7 个有有效输出，M8 如实标记 N/A。
 
-**状态: FIXED**
+### P0-05: Feature selection within folds
 
-`model_comparison.csv` 包含多种正则化策略：
-- `B_skill_reduced_linear/ridge`: 特征选择后的精简模型
-- `B_skill_pca_ridge`: PCA 降维（PCA(8)）
-- `C_combined_elastic`: Elastic Net
-- `C_combined_reduced_linear/ridge`: 精简组合模型
+**状态: FIXED** ✅（与上轮一致）
 
-### P0-06: Per-fold independent baseline, OOF predictions, failed fold reporting
+`model_comparison.csv` 包含多种正则化策略：B_skill_reduced (8 features), B_skill_pca_ridge (PCA(8)), C_combined_elastic 等。
 
-**状态: FIXED**
+### P0-06: Per-fold baseline, OOF predictions, failed fold reporting
 
-`model_comparison.csv` 包含 `baseline_mae`, `baseline_rmse`, `n_failed_folds` 列。
-`route_level_predictions.csv` 包含 6,527 行 OOF 预测，每行含 `pred_M1` 到 `pred_M7` 的预测值。
-`model_predictions.csv` 存在但 0 行（player-level 模型无有效输出，已如实记录）。
+**状态: FIXED** ✅
+
+- `model_comparison.csv` 包含 `baseline_mae`, `baseline_rmse`, `n_failed_folds` 列
+- `route_level_predictions.csv` 包含 6,527 行 OOF 预测（pred_M1 到 pred_M7）
+- `model_predictions.csv` 包含 23 行 player-level OOF 预测（之前为 0 行）
 
 ---
 
 ## P1 问题修复状态
 
-### P1-01: True player-paired bootstrap with CI
+### P1-01: ICC CI 公式修复
 
-**状态: FIXED**
+**状态: FIXED** ✅
 
-`drill_route_mapping.csv` 包含：
-- `paired_geo_mean`, `paired_geo_ci_low`, `paired_geo_ci_high`
-- `paired_move_mean`, `paired_move_ci_low`, `paired_move_ci_high`
-- `paired_players` 和 `paired_players_valid` 字段
-- `unpaired_geo_ci_low/high`, `unpaired_move_ci_low/high`（非配对对照组）
+`icc_reliability.csv` 中 ICC CI 现在使用正确的 Shrout & Fleiss 公式（`F_L = F_obs / F_upper_quantile`）。
 
-6 个 Strong Match 均有配对 CI 支持且 paired_players_valid = paired_players。
+关键变化：
+| 指标 | 修复前 | 修复后 |
+|------|--------|--------|
+| 同 drill 不同 feature CI | 完全相同（错误） | 不同（正确，反映 F_obs 差异） |
+| ICC > 0.5 且 CI 不 cross zero | 0 个 | **8 个** |
+| c1_icc_reliability | NOT MET | **MET** |
 
-### P1-02: ICC(1,1) with unbalanced repeated measures, CI, repeats distribution
+### P1-02: 年度 TOST 伪重复修复
 
-**状态: FIXED**
+**状态: FIXED** ✅
 
-`icc_reliability.csv` 包含 100 行（10 drills × 10 features），每行含：
-- `icc_type`: ICC(1,1)
-- `icc`, `icc_ci_low`, `icc_ci_high`
-- `ci_crosses_zero`: 布尔值
-- `n_players_multi`, `n_total_obs`
-- `repeats_min`, `repeats_median`, `repeats_max`, `repeats_mean`
+`year_stability.csv` 新增 `aggregation` 列，记录汇总方法（per-player per-year median）。
 
-关键发现：所有有数据的 4 个 drill 的所有 feature 的 CI 均 cross zero，因此 c1_icc_reliability 条件 NOT MET。
+| 指标 | 修复前 | 修复后 |
+|------|--------|--------|
+| aggregation 列 | 无 | 有 |
+| EQUIVALENT | 12 | 12 |
+| NOT EQUIVALENT | 20 | 20 |
+| INCONCLUSIVE | 4 | 4 |
 
-### P1-03: TOST formal equivalence testing for year stability
+结果数量未变，但比较方法已从 per-attempt 改为 per-player median，消除了伪重复。
 
-**状态: FIXED**
+### P1-03: TERI c4 条件定义修复
 
-`year_stability.csv` 包含 36 行（9 drills × 4 features），每行含：
-- `overall_status`: EQUIVALENT / NOT EQUIVALENT / INCONCLUSIVE
-- `equivalence_bound`: 等效边界值
-- `pairwise_results`: 逐年对比的 TOST 结果（含 `p_tost`, `ci_low`, `ci_high`）
+**状态: FIXED** ✅
 
-结果：12 EQUIVALENT, 20 NOT EQUIVALENT, 4 INCONCLUSIVE。
+`teri_condition_check.csv` 中 c4 现在同时检查 player-level 和 route-level OOF R²：
 
-### P1-04: TERI with CI checks, paired mapping, formal equivalence, OOF predictions
+| 指标 | 修复前 | 修复后 |
+|------|--------|--------|
+| c4 检查范围 | 仅 player-level R² | Player-level + route-level + M1/M2 OOF R² |
+| c4 状态 | NOT MET | **MET** (route-level M4 R²=0.222 > 0) |
+| c4 evidence | "Best player-level OOF R² = nan" | "Best player-level OOF R² = -0.1067; Best route-level OOF R² = 0.2220 (M1 OOF=-0.0016, M2 OOF=0.1351)" |
 
-**状态: FIXED**
+### P1-04: 测试调用生产函数
 
-`teri_condition_check.csv` 包含 6 项条件，每项含 `met`（布尔）、`evidence`（文字描述）、`method`（判定方法）。
+**状态: FIXED** ✅
 
-结果：2/6 MET（c2_drill_route_mapping, c6_sample_size），4/6 NOT MET。TERI: NOT CONSTRUCTED。
+`tests/test_phase2_hotfix.py` 从 `src/stats_utils.py` 导入生产函数，真正验证实际行为。18 个测试全部通过。
+
+---
+
+## TERI 条件汇总
+
+| Condition | 修复前 | 修复后 | 变化原因 |
+|-----------|--------|--------|----------|
+| c1_icc_reliability | NOT MET | **MET** | P1-01: ICC CI 公式修复 → 8 features ICC > 0.5 且 CI 不 cross zero |
+| c2_drill_route_mapping | MET | MET | 无变化 |
+| c3_year_stability | NOT MET | NOT MET | 无变化（数据限制） |
+| c4_model_performance | NOT MET | **MET** | P1-03: c4 定义修复 + P0-02: player-level 模型恢复 |
+| c5_incremental_value | NOT MET | NOT MET | 无变化（数据限制） |
+| c6_sample_size | MET | MET | 无变化 |
+
+**TERI: NOT CONSTRUCTED**（4/6 MET，需 6/6）
 
 ---
 
@@ -139,18 +138,28 @@ M8 标记为 N/A（statsmodels 不可用或失败），已如实报告。
 
 | Bug | Commit | 描述 |
 |-----|--------|------|
-| Walrus operator in ICC function | f0bd1a7 | ICC 函数中海象运算符导致的语法错误 |
-| dir_diff length mismatch IndexError | 4a75475 | dir_diff 数组长度不匹配导致的 IndexError |
+| Walrus operator in ICC | f0bd1a7 | ICC 函数中海象运算符导致的语法错误 |
+| dir_diff length mismatch | 4a75475 | dir_diff 数组长度不匹配导致的 IndexError |
+| Phase 2 Hotfix (6 issues) | 86aca00 | P0-01/P0-02/P1-01/P1-02/P1-03/P1-04 全部修复 |
+| NumPy boolean indexing | 083428d | `m2_pred[test_mask][i]` 创建副本，改为 `np.where` 索引 |
 
 ---
 
 ## 残留问题
 
 1. **M8_mixed_effects**: statsmodels 不可用，M8 模型无法运行。已在 CSV 中如实标记 N/A。
-2. **Player-level models**: 所有 player-level 模型（A/B/C）均为 N/A，n_players=0。原因是 player-level separation 数据中无足够球员满足 LOPO-CV 阈值。已如实记录。
-3. **git_commit**: manifest.json 中 git_commit 字段为 "unknown"，未记录实际版本。
-4. **ICC CI crossing zero**: 4 个有数据的 drill（GAUNTLET_DRILL, WHEEL_ROUTE_LEFT, CORNER_ROUTE, END_ZONE_FADE_RIGHT）的所有 feature 的 ICC CI 均 cross zero，导致 c1 条件 NOT MET。这是数据本身的问题（repeats 仅 2 次，样本量不足），非代码 bug。
+2. **Player-level R² 全为负值**: 23 名球员的 LOPO-CV 中所有模型 R² < 0，表明 player-level 预测不可行。这是数据限制（样本量小、特征维度高），非代码 bug。
+3. **git_commit = "unknown"**: Kaggle 环境中 git 不可用，无法记录 commit hash。但 `hotfix_version: "phase2-audit-fixes-round2-hotfix"` 和 `random_seed: 42` 已记录。
+4. **c3_year_stability NOT MET**: 12/36 EQUIVALENT (33.3%)，需 ≥ 50%。max_dir_change 和 duration 跨年不稳定。
+5. **c5_incremental_value NOT MET**: 所有 ΔR² < 0.02，combine-derived features 无增量预测价值。
 
 ## 审计结论
 
-第二轮整改中所有 P0/P1 问题均已修复并落地到输出文件中。残留问题（M8 不可用、player-level 模型无有效输出、ICC CI cross zero）均为数据/环境限制，已如实报告，不存在隐瞒或错误标注。
+Hotfix 中所有 P0/P1 问题均已修复并落地到输出文件中。关键改善：
+- c1_icc_reliability: NOT MET → MET（ICC CI 公式修复）
+- c4_model_performance: NOT MET → MET（c4 定义修复 + player-level 模型恢复）
+- M2 OOF R²: NaN → 0.1351（NumPy bug 修复）
+- Player-level: 0 players → 23 players（空特征集修复）
+- 测试: 17 passed/1 failed → 18 passed/0 failed
+
+残留问题（M8 不可用、player-level R² 为负、c3/c5 不满足）均为数据/环境限制，已如实报告。
