@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-12-19T17:21:53.187372",
   "script_version": "phase2-audit-fixes-round2-hotfix",
-  "git_commit": "0aae2be5709f93d0352cd2bfa890a9a4ff56287f",
+  "git_commit": "66382d0406866b1e43a0f9ab530914df04566adf",
   "data_source": "/kaggle/input/competitions/nfl-big-data-bowl-2027/nfl-big-data-bowl-2027/",
   "min_frames": 5,
   "min_route_threshold": 30,
