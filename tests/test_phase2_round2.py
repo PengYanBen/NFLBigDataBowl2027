@@ -113,7 +113,9 @@ class TestRouteTrackingQC:
     def test_abnormal_interval_detected(self):
         """Abnormal time intervals (>2s) should be flagged."""
         times = pd.date_range('2023-09-10 15:00:00', periods=20, freq='100ms').tolist()
-        # Insert a 5-second gap
+        # Insert a 5-second gap — this creates TWO abnormal intervals:
+        #   interval 9→10: 5.0s (> 2.0s threshold)
+        #   interval 10→11: -4.8s (<= 0, because times[11] is still original)
         times[10] = times[9] + pd.Timedelta(seconds=5)
         track = pd.DataFrame({
             'time': times,
@@ -125,7 +127,7 @@ class TestRouteTrackingQC:
                  pd.to_datetime(track['time']).iloc[0]).dt.total_seconds().values
         dt = np.diff(t_sec)
         n_abnormal = ((dt > 2.0) | (dt <= 0)).sum()
-        assert n_abnormal == 1
+        assert n_abnormal == 2  # One >2s gap and one <=0 (negative) gap
 
     def test_min_frames_not_met(self):
         """Plays with fewer than 5 frames should be excluded."""
@@ -364,7 +366,7 @@ class TestTOSTEquivalence:
         se = np.sqrt(np.var(g1, ddof=1) / len(g1) + np.var(g2, ddof=1) / len(g2))
         df_welch = (np.var(g1, ddof=1) / len(g1) + np.var(g2, ddof=1) / len(g2)) ** 2 / \
                    ((np.var(g1, ddof=1) / len(g1)) ** 2 / (len(g1) - 1) +
-                    np.var(g2, ddof=1) / len(g2)) ** 2 / (len(g2) - 1))
+                    (np.var(g2, ddof=1) / len(g2)) ** 2 / (len(g2) - 1))
 
         t_lower = (diff - (-bound)) / se
         t_upper = (diff - bound) / se

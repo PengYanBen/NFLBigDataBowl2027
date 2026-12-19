@@ -1317,9 +1317,9 @@ for col in ['coverage', 'coverage_type']:
     if col in route_model_data.columns:
         route_model_data[col] = route_model_data[col].fillna('unknown')
 
-# Fill missing cushion with median
-if 'cushion' in route_model_data.columns:
-    route_model_data['cushion'] = route_model_data['cushion'].fillna(route_model_data['cushion'].median())
+# P1-01 FIX: Do NOT globally fill cushion with median — this would leak
+# test players' data into the imputation. Missing cushion values are
+# handled per-fold by SimpleImputer inside lopo_cv_fixed().
 
 # --- P0-04 FIX: 8 Route-level models ---
 # M1: Overall Mean Baseline (per-fold OOF)
@@ -1436,15 +1436,14 @@ def route_lopo_cv(data, features, target='separation', model_type='ridge', alpha
     """
     P0-04 FIX: Route-level LOPO-CV with player grouping.
     Same per-fold baseline logic as player-level.
+
+    P1-01 FIX: No global median fill — missing values are passed through to
+    lopo_cv_fixed(), where SimpleImputer fits on each training fold only.
+    This ensures test players' data cannot influence the imputation median.
     """
     X = data[features].copy()
     y = data[target].copy()
     ids = data['nfl_id'].values
-
-    # Fill NaN in numeric columns
-    for col in X.columns:
-        if X[col].dtype in ['float64', 'int64']:
-            X[col] = X[col].fillna(X[col].median())
 
     valid = y.notna()
     X, y, ids = X[valid], y[valid], ids[valid]
@@ -1512,7 +1511,7 @@ except Exception as e:
 
 # Route-level model summary
 route_model_summary = [
-    {'model': 'M1_overall_mean', 'r2': 0.0, 'mae': round(m1_mae, 4),
+    {'model': 'M1_overall_mean', 'r2': round(m1_r2, 4), 'mae': round(m1_mae, 4),
      'rmse': round(m1_rmse, 4), 'baseline_mae': 'N/A', 'baseline_rmse': 'N/A',
      'n_plays': len(route_sep), 'n_players': route_model_data.nfl_id.nunique(),
      'features': 'overall_mean', 'n_features': 0},
