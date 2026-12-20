@@ -1,0 +1,572 @@
+{
+  "route_level_models": [
+    {
+      "model": "M1_overall_mean",
+      "r2": -0.0016,
+      "mae": 1.8387,
+      "rmse": 2.357,
+      "n_plays": 6527,
+      "n_players": 32,
+      "n_features": 0,
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=-0.0016, manual_mae=1.8387, manual_rmse=2.3570, n_pred=6527, n_players=32",
+      "source_file": "route_level_model_results.csv"
+    },
+    {
+      "model": "M2_route_mean",
+      "r2": 0.1351,
+      "mae": 1.7123,
+      "rmse": 2.1903,
+      "n_plays": 6527,
+      "n_players": 32,
+      "n_features": 12,
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=0.1351, manual_mae=1.7123, manual_rmse=2.1903, n_pred=6527, n_players=32",
+      "source_file": "route_level_model_results.csv"
+    },
+    {
+      "model": "M3_route_cushion",
+      "r2": 0.1438,
+      "mae": 1.6973,
+      "rmse": 2.1792,
+      "n_plays": 6527,
+      "n_players": 32,
+      "n_features": 13,
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=0.1438, manual_mae=1.6973, manual_rmse=2.1792, n_pred=6527, n_players=32",
+      "source_file": "route_level_model_results.csv"
+    },
+    {
+      "model": "M4_full_context",
+      "r2": 0.2219,
+      "mae": 1.5793,
+      "rmse": 2.0774,
+      "n_plays": 6527,
+      "n_players": 32,
+      "n_features": 28,
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=0.2219, manual_mae=1.5793, manual_rmse=2.0774, n_pred=6527, n_players=32",
+      "source_file": "route_level_model_results.csv"
+    },
+    {
+      "model": "M5_traditional",
+      "r2": 0.2138,
+      "mae": 1.59,
+      "rmse": 2.0883,
+      "n_plays": 6527,
+      "n_players": 32,
+      "n_features": 36,
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=0.2138, manual_mae=1.5900, manual_rmse=2.0883, n_pred=6527, n_players=32",
+      "source_file": "route_level_model_results.csv"
+    },
+    {
+      "model": "M6_skill_drill",
+      "r2": 0.1613,
+      "mae": 1.6105,
+      "rmse": 2.1569,
+      "n_plays": 6527,
+      "n_players": 32,
+      "n_features": 128,
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=0.1613, manual_mae=1.6105, manual_rmse=2.1569, n_pred=6527, n_players=32",
+      "source_file": "route_level_model_results.csv"
+    },
+    {
+      "model": "M7_combined",
+      "r2": 0.1603,
+      "mae": 1.6122,
+      "rmse": 2.1581,
+      "n_plays": 6527,
+      "n_players": 32,
+      "n_features": 136,
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=0.1603, manual_mae=1.6122, manual_rmse=2.1581, n_pred=6527, n_players=32",
+      "source_file": "route_level_model_results.csv"
+    }
+  ],
+  "player_level_models": [
+    {
+      "model": "A_traditional_linear",
+      "r2": -0.272,
+      "mae": 0.2647,
+      "rmse": 0.3469,
+      "n_players": 23,
+      "n_features": "?",
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=-0.2720, manual_mae=0.2647, manual_rmse=0.3469, n_pred=23",
+      "source_file": "model_comparison.csv"
+    },
+    {
+      "model": "A_traditional_ridge",
+      "r2": -0.1067,
+      "mae": 0.2496,
+      "rmse": 0.3236,
+      "n_players": 23,
+      "n_features": "?",
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=-0.1067, manual_mae=0.2496, manual_rmse=0.3236, n_pred=23",
+      "source_file": "model_comparison.csv"
+    },
+    {
+      "model": "B_skill_all_linear",
+      "r2": -1.5864,
+      "mae": 0.4134,
+      "rmse": 0.4947,
+      "n_players": 23,
+      "n_features": "100",
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=-1.5864, manual_mae=0.4134, manual_rmse=0.4947, n_pred=23",
+      "source_file": "model_comparison.csv"
+    },
+    {
+      "model": "B_skill_all_ridge",
+      "r2": -1.5165,
+      "mae": 0.4063,
+      "rmse": 0.488,
+      "n_players": 23,
+      "n_features": "100",
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=-1.5165, manual_mae=0.4063, manual_rmse=0.4880, n_pred=23",
+      "source_file": "model_comparison.csv"
+    },
+    {
+      "model": "B_skill_reduced_linear",
+      "r2": -0.5404,
+      "mae": 0.3141,
+      "rmse": 0.3818,
+      "n_players": 23,
+      "n_features": "8",
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=-0.5404, manual_mae=0.3141, manual_rmse=0.3818, n_pred=23",
+      "source_file": "model_comparison.csv"
+    },
+    {
+      "model": "B_skill_reduced_ridge",
+      "r2": -0.3446,
+      "mae": 0.2815,
+      "rmse": 0.3567,
+      "n_players": 23,
+      "n_features": "8",
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=-0.3446, manual_mae=0.2815, manual_rmse=0.3567, n_pred=23",
+      "source_file": "model_comparison.csv"
+    },
+    {
+      "model": "B_skill_pca_ridge",
+      "r2": -0.812,
+      "mae": 0.3062,
+      "rmse": 0.4141,
+      "n_players": 23,
+      "n_features": "PCA(8)",
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=-0.8120, manual_mae=0.3062, manual_rmse=0.4141, n_pred=23",
+      "source_file": "model_comparison.csv"
+    },
+    {
+      "model": "C_combined_linear",
+      "r2": -1.5776,
+      "mae": 0.4219,
+      "rmse": 0.4938,
+      "n_players": 23,
+      "n_features": "108",
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=-1.5776, manual_mae=0.4219, manual_rmse=0.4938, n_pred=23",
+      "source_file": "model_comparison.csv"
+    },
+    {
+      "model": "C_combined_ridge",
+      "r2": -1.5007,
+      "mae": 0.4136,
+      "rmse": 0.4864,
+      "n_players": 23,
+      "n_features": "108",
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=-1.5007, manual_mae=0.4136, manual_rmse=0.4864, n_pred=23",
+      "source_file": "model_comparison.csv"
+    },
+    {
+      "model": "C_combined_reduced_linear",
+      "r2": -1.3256,
+      "mae": 0.3707,
+      "rmse": 0.4691,
+      "n_players": 23,
+      "n_features": "16",
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=-1.3256, manual_mae=0.3707, manual_rmse=0.4691, n_pred=23",
+      "source_file": "model_comparison.csv"
+    },
+    {
+      "model": "C_combined_reduced_ridge",
+      "r2": -0.1935,
+      "mae": 0.2717,
+      "rmse": 0.336,
+      "n_players": 23,
+      "n_features": "16",
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=-0.1935, manual_mae=0.2717, manual_rmse=0.3360, n_pred=23",
+      "source_file": "model_comparison.csv"
+    },
+    {
+      "model": "C_combined_elastic",
+      "r2": -0.3354,
+      "mae": 0.2991,
+      "rmse": 0.3555,
+      "n_players": 23,
+      "n_features": "108",
+      "r2_verified": true,
+      "mae_verified": true,
+      "rmse_verified": true,
+      "sample_verified": true,
+      "verification_note": "manual_r2=-0.3354, manual_mae=0.2991, manual_rmse=0.3555, n_pred=23",
+      "source_file": "model_comparison.csv"
+    }
+  ],
+  "incremental_value": [
+    {
+      "comparison": "C_vs_A",
+      "level": "player",
+      "regularization": "linear",
+      "delta_r2": -1.3056,
+      "manual_delta_r2": -1.3055999999999999,
+      "delta_verified": true,
+      "interpretation": "Skill drill features do NOT add significant value",
+      "source_file": "incremental_value.csv"
+    },
+    {
+      "comparison": "C_vs_A",
+      "level": "player",
+      "regularization": "ridge",
+      "delta_r2": -1.394,
+      "manual_delta_r2": -1.394,
+      "delta_verified": true,
+      "interpretation": "Skill drill features do NOT add significant value",
+      "source_file": "incremental_value.csv"
+    },
+    {
+      "comparison": "C_reduced_vs_A",
+      "level": "player",
+      "regularization": "linear",
+      "delta_r2": -1.0536,
+      "manual_delta_r2": -1.0535999999999999,
+      "delta_verified": true,
+      "interpretation": NaN,
+      "source_file": "incremental_value.csv"
+    },
+    {
+      "comparison": "C_reduced_vs_A",
+      "level": "player",
+      "regularization": "ridge",
+      "delta_r2": -0.0868,
+      "manual_delta_r2": -0.0868,
+      "delta_verified": true,
+      "interpretation": NaN,
+      "source_file": "incremental_value.csv"
+    },
+    {
+      "comparison": "M5_vs_M4",
+      "level": "route",
+      "regularization": "ridge",
+      "delta_r2": -0.0082,
+      "manual_delta_r2": -0.008099999999999996,
+      "delta_verified": true,
+      "interpretation": NaN,
+      "source_file": "incremental_value.csv"
+    },
+    {
+      "comparison": "M6_vs_M4",
+      "level": "route",
+      "regularization": "ridge",
+      "delta_r2": -0.0606,
+      "manual_delta_r2": -0.06059999999999999,
+      "delta_verified": true,
+      "interpretation": NaN,
+      "source_file": "incremental_value.csv"
+    },
+    {
+      "comparison": "M7_vs_M4",
+      "level": "route",
+      "regularization": "ridge",
+      "delta_r2": -0.0616,
+      "manual_delta_r2": -0.06159999999999999,
+      "delta_verified": true,
+      "interpretation": NaN,
+      "source_file": "incremental_value.csv"
+    },
+    {
+      "comparison": "M7_vs_M5",
+      "level": "route",
+      "regularization": "ridge",
+      "delta_r2": -0.0535,
+      "manual_delta_r2": -0.05349999999999999,
+      "delta_verified": true,
+      "interpretation": NaN,
+      "source_file": "incremental_value.csv"
+    }
+  ],
+  "icc_reliability": {
+    "total_features": 100,
+    "features_with_data": 40,
+    "icc_gt_0_5": 12,
+    "icc_gt_0_5_ci_not_crossing_zero": 8,
+    "reliable_features": [
+      {
+        "drill_name": "GAUNTLET_DRILL",
+        "feature": "init_accel",
+        "icc": 0.833,
+        "icc_ci_low": 0.705,
+        "icc_ci_high": 0.908
+      },
+      {
+        "drill_name": "GAUNTLET_DRILL",
+        "feature": "peak_speed",
+        "icc": 0.641,
+        "icc_ci_low": 0.413,
+        "icc_ci_high": 0.794
+      },
+      {
+        "drill_name": "GAUNTLET_DRILL",
+        "feature": "path_length",
+        "icc": 0.575,
+        "icc_ci_low": 0.323,
+        "icc_ci_high": 0.751
+      },
+      {
+        "drill_name": "GAUNTLET_DRILL",
+        "feature": "path_efficiency",
+        "icc": 0.556,
+        "icc_ci_low": 0.298,
+        "icc_ci_high": 0.739
+      },
+      {
+        "drill_name": "GAUNTLET_DRILL",
+        "feature": "duration",
+        "icc": 0.891,
+        "icc_ci_low": 0.803,
+        "icc_ci_high": 0.941
+      },
+      {
+        "drill_name": "WHEEL_ROUTE_LEFT",
+        "feature": "init_accel",
+        "icc": 0.778,
+        "icc_ci_low": 0.04,
+        "icc_ci_high": 0.974
+      },
+      {
+        "drill_name": "WHEEL_ROUTE_LEFT",
+        "feature": "path_length",
+        "icc": 0.972,
+        "icc_ci_low": 0.807,
+        "icc_ci_high": 0.997
+      },
+      {
+        "drill_name": "CORNER_ROUTE",
+        "feature": "init_accel",
+        "icc": 0.519,
+        "icc_ci_low": 0.204,
+        "icc_ci_high": 0.741
+      }
+    ],
+    "source_file": "icc_reliability.csv"
+  },
+  "teri_conditions": {
+    "conditions": [
+      {
+        "condition": "c1_icc_reliability",
+        "source_met": true,
+        "source_evidence": "8 features with ICC > 0.5 AND CI not crossing 0",
+        "source_method": "ICC(1,1) > 0.5 with 95% CI not crossing 0",
+        "recomputed_met": "source-reported",
+        "recomputed_evidence": "Not independently recomputed",
+        "recomputed_match": "N/A"
+      },
+      {
+        "condition": "c2_drill_route_mapping",
+        "source_met": true,
+        "source_evidence": "6 Strong Matches, 6 with paired CI support; 0 Exploratory",
+        "source_method": "Paired bootstrap CI lower bound > 0.4 for both geo and move similarity",
+        "recomputed_met": "source-reported",
+        "recomputed_evidence": "Not independently recomputed",
+        "recomputed_match": "N/A"
+      },
+      {
+        "condition": "c3_year_stability",
+        "source_met": false,
+        "source_evidence": "12/36 EQUIVALENT, 20 NOT EQUIVALENT, 4 INCONCLUSIVE",
+        "source_method": "TOST equivalence test (pairwise, 10% bound), >= 50% equivalent",
+        "recomputed_met": false,
+        "recomputed_evidence": "12/36 EQUIVALENT (recomputed)",
+        "recomputed_match": true
+      },
+      {
+        "condition": "c4_model_performance",
+        "source_met": true,
+        "source_evidence": "Best player-level OOF R2 = -0.1067; Best route-level OOF R2 = 0.2220 (M1 OOF=-0.0016, M2 OOF=0.1351)",
+        "source_method": "LOPO-CV OOF R2 > 0 (player-level OR route-level, per research definition)",
+        "recomputed_met": "source-reported",
+        "recomputed_evidence": "Not independently recomputed",
+        "recomputed_match": "N/A"
+      },
+      {
+        "condition": "c5_incremental_value",
+        "source_met": false,
+        "source_evidence": "Best delta_R2 (C vs A) = -1.3056; Wilcoxon p = 0.0112 (linear); delta_R2 = -1.3940, p = 0.0039 (ridge)",
+        "source_method": "Player-level C vs A: \u0394R\u00b2 > 0.02 AND Wilcoxon p < 0.05",
+        "recomputed_met": false,
+        "recomputed_evidence": "\u0394R\u00b2=-1.3056, Wilcoxon p=0.0039",
+        "recomputed_match": true
+      },
+      {
+        "condition": "c6_sample_size",
+        "source_met": true,
+        "source_evidence": "24 players with separation data (>= 30 routes); 6983 total separation observations",
+        "source_method": "At least 20 players with >= 30 route observations and valid separation",
+        "recomputed_met": true,
+        "recomputed_evidence": "24 players, 6983 separation obs",
+        "recomputed_match": true
+      }
+    ],
+    "n_met_source": 4,
+    "n_total": 6,
+    "all_met_source": false,
+    "c3_recomputed": {
+      "recomputed_equivalent": 12,
+      "recomputed_not_equivalent": 20,
+      "recomputed_inconclusive": 4,
+      "recomputed_total": 36,
+      "source_equivalent": 12,
+      "source_not_equivalent": 20,
+      "source_inconclusive": 4,
+      "source_total": 36,
+      "status_match": true,
+      "method": "TOST equivalence test via stats_utils.tost_equivalence_test"
+    },
+    "c5_recomputed": {
+      "recomputed_best_delta_r2": -1.3056,
+      "recomputed_best_wilcoxon_p": 0.0039,
+      "recomputed_met": false,
+      "source_met": false,
+      "method": "Player-level C vs A: \u0394R\u00b2 > 0.02 AND Wilcoxon p < 0.05"
+    },
+    "c6_recomputed": {
+      "recomputed_n_players": 24,
+      "recomputed_n_sep_obs": 6983,
+      "recomputed_met": true,
+      "method": "Players with n_routes >= 30 AND sep_mean notna; >= 20 required"
+    },
+    "source_file": "teri_condition_check.csv"
+  },
+  "drill_route_mapping": {
+    "strong_matches": 6,
+    "strong_match_details": [
+      {
+        "combine_drill": "CORNER_ROUTE",
+        "nfl_route": "CORNER",
+        "geometric_similarity": 0.634,
+        "movement_similarity": 0.486,
+        "paired_players": 20
+      },
+      {
+        "combine_drill": "HOOK_ROUTE_RIGHT",
+        "nfl_route": "HITCH",
+        "geometric_similarity": 0.542,
+        "movement_similarity": 0.474,
+        "paired_players": 29
+      },
+      {
+        "combine_drill": "WHEEL_ROUTE_LEFT",
+        "nfl_route": "WHEEL",
+        "geometric_similarity": 0.859,
+        "movement_similarity": 0.697,
+        "paired_players": 11
+      },
+      {
+        "combine_drill": "IN_ROUTE_LEFT",
+        "nfl_route": "IN",
+        "geometric_similarity": 0.601,
+        "movement_similarity": 0.524,
+        "paired_players": 28
+      },
+      {
+        "combine_drill": "FLAT_ROUTE_LEFT",
+        "nfl_route": "FLAT",
+        "geometric_similarity": 0.852,
+        "movement_similarity": 0.695,
+        "paired_players": 28
+      },
+      {
+        "combine_drill": "END_ZONE_FADE_RIGHT",
+        "nfl_route": "GO",
+        "geometric_similarity": 0.664,
+        "movement_similarity": 0.637,
+        "paired_players": 18
+      }
+    ],
+    "no_match_count": 3
+  },
+  "year_stability": {
+    "equivalent": 12,
+    "not_equivalent": 20,
+    "inconclusive": 4,
+    "total": 36,
+    "pct_equivalent": 33.3
+  },
+  "data_quality": {
+    "passed": 6999,
+    "total_audit": 8242
+  }
+}

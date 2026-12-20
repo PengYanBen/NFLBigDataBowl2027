@@ -1,0 +1,8 @@
+model,r2,mae,rmse,n_plays,n_players,n_features,r2_verified,mae_verified,rmse_verified,sample_verified,verification_note,source_file
+M1_overall_mean,-0.0016,1.8387,2.357,6527,32,0,True,True,True,True,"manual_r2=-0.0016, manual_mae=1.8387, manual_rmse=2.3570, n_pred=6527, n_players=32",route_level_model_results.csv
+M2_route_mean,0.1351,1.7123,2.1903,6527,32,12,True,True,True,True,"manual_r2=0.1351, manual_mae=1.7123, manual_rmse=2.1903, n_pred=6527, n_players=32",route_level_model_results.csv
+M3_route_cushion,0.1438,1.6973,2.1792,6527,32,13,True,True,True,True,"manual_r2=0.1438, manual_mae=1.6973, manual_rmse=2.1792, n_pred=6527, n_players=32",route_level_model_results.csv
+M4_full_context,0.2219,1.5793,2.0774,6527,32,28,True,True,True,True,"manual_r2=0.2219, manual_mae=1.5793, manual_rmse=2.0774, n_pred=6527, n_players=32",route_level_model_results.csv
+M5_traditional,0.2138,1.59,2.0883,6527,32,36,True,True,True,True,"manual_r2=0.2138, manual_mae=1.5900, manual_rmse=2.0883, n_pred=6527, n_players=32",route_level_model_results.csv
+M6_skill_drill,0.1613,1.6105,2.1569,6527,32,128,True,True,True,True,"manual_r2=0.1613, manual_mae=1.6105, manual_rmse=2.1569, n_pred=6527, n_players=32",route_level_model_results.csv
+M7_combined,0.1603,1.6122,2.1581,6527,32,136,True,True,True,True,"manual_r2=0.1603, manual_mae=1.6122, manual_rmse=2.1581, n_pred=6527, n_players=32",route_level_model_results.csv

@@ -1,0 +1,13 @@
+model,r2,mae,rmse,n_players,n_features,r2_verified,mae_verified,rmse_verified,sample_verified,verification_note,source_file
+A_traditional_linear,-0.272,0.2647,0.3469,23,?,True,True,True,True,"manual_r2=-0.2720, manual_mae=0.2647, manual_rmse=0.3469, n_pred=23",model_comparison.csv
+A_traditional_ridge,-0.1067,0.2496,0.3236,23,?,True,True,True,True,"manual_r2=-0.1067, manual_mae=0.2496, manual_rmse=0.3236, n_pred=23",model_comparison.csv
+B_skill_all_linear,-1.5864,0.4134,0.4947,23,100,True,True,True,True,"manual_r2=-1.5864, manual_mae=0.4134, manual_rmse=0.4947, n_pred=23",model_comparison.csv
+B_skill_all_ridge,-1.5165,0.4063,0.488,23,100,True,True,True,True,"manual_r2=-1.5165, manual_mae=0.4063, manual_rmse=0.4880, n_pred=23",model_comparison.csv
+B_skill_reduced_linear,-0.5404,0.3141,0.3818,23,8,True,True,True,True,"manual_r2=-0.5404, manual_mae=0.3141, manual_rmse=0.3818, n_pred=23",model_comparison.csv
+B_skill_reduced_ridge,-0.3446,0.2815,0.3567,23,8,True,True,True,True,"manual_r2=-0.3446, manual_mae=0.2815, manual_rmse=0.3567, n_pred=23",model_comparison.csv
+B_skill_pca_ridge,-0.812,0.3062,0.4141,23,PCA(8),True,True,True,True,"manual_r2=-0.8120, manual_mae=0.3062, manual_rmse=0.4141, n_pred=23",model_comparison.csv
+C_combined_linear,-1.5776,0.4219,0.4938,23,108,True,True,True,True,"manual_r2=-1.5776, manual_mae=0.4219, manual_rmse=0.4938, n_pred=23",model_comparison.csv
+C_combined_ridge,-1.5007,0.4136,0.4864,23,108,True,True,True,True,"manual_r2=-1.5007, manual_mae=0.4136, manual_rmse=0.4864, n_pred=23",model_comparison.csv
+C_combined_reduced_linear,-1.3256,0.3707,0.4691,23,16,True,True,True,True,"manual_r2=-1.3256, manual_mae=0.3707, manual_rmse=0.4691, n_pred=23",model_comparison.csv
+C_combined_reduced_ridge,-0.1935,0.2717,0.336,23,16,True,True,True,True,"manual_r2=-0.1935, manual_mae=0.2717, manual_rmse=0.3360, n_pred=23",model_comparison.csv
+C_combined_elastic,-0.3354,0.2991,0.3555,23,108,True,True,True,True,"manual_r2=-0.3354, manual_mae=0.2991, manual_rmse=0.3555, n_pred=23",model_comparison.csv

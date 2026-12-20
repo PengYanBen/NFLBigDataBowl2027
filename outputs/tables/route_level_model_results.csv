@@ -1,0 +1,8 @@
+model,r2,mae,rmse,baseline_mae,baseline_rmse,n_plays,n_players,features,n_features
+M1_overall_mean,-0.0016,1.8387,2.357,N/A,N/A,6527,32,overall_mean,0
+M2_route_mean,0.1351,1.7123,2.1903,1.8387,2.357,6527,32,route_type_mean,12
+M3_route_cushion,0.1438,1.6973,2.1792,1.8387,2.357,6527,32,M3_route_cushion,13
+M4_full_context,0.2219,1.5793,2.0774,1.8387,2.357,6527,32,M4_full_context,28
+M5_traditional,0.2138,1.59,2.0883,1.8387,2.357,6527,32,M5_traditional,36
+M6_skill_drill,0.1613,1.6105,2.1569,1.8387,2.357,6527,32,M6_skill_drill,128
+M7_combined,0.1603,1.6122,2.1581,1.8387,2.357,6527,32,M7_combined,136
