@@ -124,7 +124,7 @@ TERI (Tight End Route Intelligence) requires 6 conditions. Current status: **4/6
 
 ## Reproducibility
 
-All code: https://github.com/PengYanBen/NFLBigDataBowl2027 (branch: `phase4-competition-submission`). Random seed: 42. LOPO-CV with per-fold independent preprocessing (no data leakage). Public Kaggle Notebook: `nfl_bdb_2027_final.ipynb`.
+All code: https://github.com/PengYanBen/NFLBigDataBowl2027 (branch: `phase4-competition-submission`). Random seed: 42. LOPO-CV with per-fold independent preprocessing (no data leakage). Public Kaggle Notebook: https://www.kaggle.com/code/pennyben/nfl-bdb-2027-te-combine-to-separation
 
 ## Conclusion
 
