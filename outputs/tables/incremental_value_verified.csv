@@ -1,9 +1,9 @@
-comparison,level,delta_r2,manual_delta_r2,delta_verified,interpretation,source_file
-C_vs_A,player,-1.3056,-1.3055999999999999,True,Skill drill features do NOT add significant value,incremental_value.csv
-C_vs_A,player,-1.394,-1.3055999999999999,False,Skill drill features do NOT add significant value,incremental_value.csv
-C_reduced_vs_A,player,-1.0536,-0.0868,False,,incremental_value.csv
-C_reduced_vs_A,player,-0.0868,-0.0868,True,,incremental_value.csv
-M5_vs_M4,route,-0.0082,-0.008099999999999996,True,,incremental_value.csv
-M6_vs_M4,route,-0.0606,-0.06059999999999999,True,,incremental_value.csv
-M7_vs_M4,route,-0.0616,-0.06159999999999999,True,,incremental_value.csv
-M7_vs_M5,route,-0.0535,-0.05349999999999999,True,,incremental_value.csv
+comparison,level,regularization,delta_r2,manual_delta_r2,delta_verified,interpretation,source_file
+C_vs_A,player,linear,-1.3056,-1.3055999999999999,True,Skill drill features do NOT add significant value,incremental_value.csv
+C_vs_A,player,ridge,-1.394,-1.394,True,Skill drill features do NOT add significant value,incremental_value.csv
+C_reduced_vs_A,player,linear,-1.0536,-1.0535999999999999,True,,incremental_value.csv
+C_reduced_vs_A,player,ridge,-0.0868,-0.0868,True,,incremental_value.csv
+M5_vs_M4,route,ridge,-0.0082,-0.008099999999999996,True,,incremental_value.csv
+M6_vs_M4,route,ridge,-0.0606,-0.06059999999999999,True,,incremental_value.csv
+M7_vs_M4,route,ridge,-0.0616,-0.06159999999999999,True,,incremental_value.csv
+M7_vs_M5,route,ridge,-0.0535,-0.05349999999999999,True,,incremental_value.csv

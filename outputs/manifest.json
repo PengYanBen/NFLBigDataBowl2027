@@ -1,8 +1,11 @@
 {
-  "generated_at": "2026-12-20T01:45:06.391024",
+  "generated_at": "2026-12-20T10:40:19.726339",
   "script_version": "phase3-final-acceptance-fixes",
-  "source_code_commit_sha": "5f270f4f394e6510e2a93fcaeac0f3a9a53b32e3",
-  "deliverable_commit_sha": "5f270f4f394e6510e2a93fcaeac0f3a9a53b32e3",
+  "source_code_commit_sha": "unknown",
+  "deliverable_commit_sha": "pending",
+  "source_code_commit_sha_note": "Output files were generated across multiple commits (5f270f4, 63be014, 476719f). Individual file provenance cannot be accurately reconstructed. Marked as unknown.",
+  "deliverable_commit_sha_note": "Final delivery commit has not yet been created. Will be updated after commit is made.",
+  "working_tree_has_uncommitted_changes": true,
   "data_source": "/kaggle/input/competitions/nfl-big-data-bowl-2027/nfl-big-data-bowl-2027/",
   "min_frames": 5,
   "min_route_threshold": 30,
@@ -103,10 +106,10 @@
     {
       "filename": "tables/incremental_value_verified.csv",
       "type": "csv",
-      "size_bytes": 538,
-      "sha256": "f23d0b435b85fb7cc92f3f92c1dd827630faca87d5c17a2080d4d0dfb752211f",
-      "n_rows": 4,
-      "n_cols": 7
+      "size_bytes": 815,
+      "sha256": "720ab9ddb7a5e66a1ff450100b65beb895e72fc01611c9f6b877ff46bda5b49f",
+      "n_rows": 8,
+      "n_cols": 8
     },
     {
       "filename": "tables/model_comparison.csv",
@@ -151,10 +154,10 @@
     {
       "filename": "tables/player_level_verified.csv",
       "type": "csv",
-      "size_bytes": 1044,
-      "sha256": "c71d8cd6fdb1f115f21c333aa2663d256c68675987f85c6ebbf2b634bf4d88db",
+      "size_bytes": 2052,
+      "sha256": "2a7cb9a2e1766df809ed423385908debb10f88e154a3aab23b73728b4eff5223",
       "n_rows": 12,
-      "n_cols": 9
+      "n_cols": 12
     },
     {
       "filename": "tables/route_level_model_results.csv",
@@ -175,10 +178,10 @@
     {
       "filename": "tables/route_level_verified.csv",
       "type": "csv",
-      "size_bytes": 700,
-      "sha256": "177dea8777730e3c2f3090e59360dd4c76f0137fc44cf67622566a6e1b2a0faf",
+      "size_bytes": 1414,
+      "sha256": "04028de7a04abde3329918b629162d630955462723d9258a711a09540bd9b669",
       "n_rows": 7,
-      "n_cols": 10
+      "n_cols": 13
     },
     {
       "filename": "tables/teri_condition_check.csv",
@@ -191,8 +194,8 @@
     {
       "filename": "tables/unified_research_results.json",
       "type": "json",
-      "size_bytes": 11607,
-      "sha256": "8e086165d1e9375f3f35312ed1c8d313e06259890758eaf166ab5ce31631560d"
+      "size_bytes": 17934,
+      "sha256": "109d8739cc3eb0e499acca70b4630c11998d7d7f6b5a00ac1d9e470230392898"
     },
     {
       "filename": "tables/year_stability.csv",

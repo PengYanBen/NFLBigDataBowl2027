@@ -280,6 +280,7 @@
     {
       "comparison": "C_vs_A",
       "level": "player",
+      "regularization": "linear",
       "delta_r2": -1.3056,
       "manual_delta_r2": -1.3055999999999999,
       "delta_verified": true,
@@ -289,24 +290,27 @@
     {
       "comparison": "C_vs_A",
       "level": "player",
+      "regularization": "ridge",
       "delta_r2": -1.394,
-      "manual_delta_r2": -1.3055999999999999,
-      "delta_verified": false,
+      "manual_delta_r2": -1.394,
+      "delta_verified": true,
       "interpretation": "Skill drill features do NOT add significant value",
       "source_file": "incremental_value.csv"
     },
     {
       "comparison": "C_reduced_vs_A",
       "level": "player",
+      "regularization": "linear",
       "delta_r2": -1.0536,
-      "manual_delta_r2": -0.0868,
-      "delta_verified": false,
+      "manual_delta_r2": -1.0535999999999999,
+      "delta_verified": true,
       "interpretation": NaN,
       "source_file": "incremental_value.csv"
     },
     {
       "comparison": "C_reduced_vs_A",
       "level": "player",
+      "regularization": "ridge",
       "delta_r2": -0.0868,
       "manual_delta_r2": -0.0868,
       "delta_verified": true,
@@ -316,6 +320,7 @@
     {
       "comparison": "M5_vs_M4",
       "level": "route",
+      "regularization": "ridge",
       "delta_r2": -0.0082,
       "manual_delta_r2": -0.008099999999999996,
       "delta_verified": true,
@@ -325,6 +330,7 @@
     {
       "comparison": "M6_vs_M4",
       "level": "route",
+      "regularization": "ridge",
       "delta_r2": -0.0606,
       "manual_delta_r2": -0.06059999999999999,
       "delta_verified": true,
@@ -334,6 +340,7 @@
     {
       "comparison": "M7_vs_M4",
       "level": "route",
+      "regularization": "ridge",
       "delta_r2": -0.0616,
       "manual_delta_r2": -0.06159999999999999,
       "delta_verified": true,
@@ -343,6 +350,7 @@
     {
       "comparison": "M7_vs_M5",
       "level": "route",
+      "regularization": "ridge",
       "delta_r2": -0.0535,
       "manual_delta_r2": -0.05349999999999999,
       "delta_verified": true,

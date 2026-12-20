@@ -118,7 +118,7 @@ Best: A_traditional_ridge R²=-0.1067. All negative — player-level prediction 
 | c2 Drill-route mapping | MET | 6 Strong Matches with paired CI |
 | c3 Year stability | NOT MET | 12/36 EQUIVALENT (need ≥50%) |
 | c4 Model performance | MET | Route-level M4 R²=0.222 > 0 |
-| c5 Incremental value | NOT MET | Player-level C vs A: ΔR²=-1.306, Wilcoxon N/A |
+| c5 Incremental value | NOT MET | Player-level C vs A: ΔR²=-1.306 (linear, Wilcoxon p=0.0112), ΔR²=-1.394 (ridge, Wilcoxon p=0.0039); ΔR² < 0.02 threshold |
 | c6 Sample size | MET | 24 players, 6,983 separation observations |
 
 **4/6 MET — TERI NOT CONSTRUCTED**

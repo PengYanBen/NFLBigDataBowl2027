@@ -175,53 +175,82 @@ def cross_validate_player_level(csvs):
 
 
 def cross_validate_incremental(csvs):
-    """Cross-validate incremental value results."""
+    """Cross-validate incremental value results.
+
+    P1-02 FIX: Each row in incremental_value.csv has a `regularization` field.
+    Linear rows must be verified against Linear model pairs only.
+    Ridge rows must be verified against Ridge model pairs only.
+    The previous implementation mixed Linear and Ridge, taking the max delta,
+    which caused false verification failures.
+    """
     iv = csvs['incremental_value']
     rl = csvs['route_level_model_results']
     mc = csvs['model_comparison']
+
+    # Build lookup dicts keyed by model name
+    r2_dict_route = dict(zip(rl['model'], rl['r2']))
+    r2_dict_player = dict(zip(mc['model'], mc['r2']))
 
     results = []
     for _, row in iv.iterrows():
         comp = row['comparison']
         delta_r2 = row['delta_r2']
         level = row['level']
+        # P1-02 FIX: Read regularization from the row to avoid mixing Linear/Ridge
+        regularization = row.get('regularization', '') if 'regularization' in row else ''
 
         manual_delta = None
-        if level == 'route':
-            r2_dict = dict(zip(rl['model'], rl['r2']))
-            if comp == 'M5_vs_M4':
-                manual_delta = float(r2_dict.get('M5_traditional', 0)) - float(r2_dict.get('M4_full_context', 0))
-            elif comp == 'M6_vs_M4':
-                manual_delta = float(r2_dict.get('M6_skill_drill', 0)) - float(r2_dict.get('M4_full_context', 0))
-            elif comp == 'M7_vs_M4':
-                manual_delta = float(r2_dict.get('M7_combined', 0)) - float(r2_dict.get('M4_full_context', 0))
-            elif comp == 'M7_vs_M5':
-                manual_delta = float(r2_dict.get('M7_combined', 0)) - float(r2_dict.get('M5_traditional', 0))
-        elif level == 'player':
-            r2_dict = dict(zip(mc['model'], mc['r2']))
-            if comp == 'C_vs_A':
-                for reg in ['linear', 'ridge']:
-                    a_key = f'A_traditional_{reg}'
-                    c_key = f'C_combined_{reg}'
-                    if a_key in r2_dict and c_key in r2_dict:
-                        d = float(r2_dict[c_key]) - float(r2_dict[a_key])
-                        if manual_delta is None or d > manual_delta:
-                            manual_delta = d
-            elif comp == 'C_reduced_vs_A':
-                for reg in ['linear', 'ridge']:
-                    a_key = f'A_traditional_{reg}'
-                    c_red_key = f'C_combined_reduced_{reg}'
-                    if a_key in r2_dict and c_red_key in r2_dict:
-                        d = float(r2_dict[c_red_key]) - float(r2_dict[a_key])
-                        if manual_delta is None or d > manual_delta:
-                            manual_delta = d
+        verification_status = None  # None means proceed with numeric check
 
-        delta_match = (abs(manual_delta - float(delta_r2)) < 0.001
-                       if manual_delta is not None else 'NOT_VERIFIED')
+        if level == 'route':
+            # Route-level comparisons use M4/M5/M6/M7, regularization is always ridge
+            if comp == 'M5_vs_M4':
+                manual_delta = float(r2_dict_route.get('M5_traditional', 0)) - float(r2_dict_route.get('M4_full_context', 0))
+            elif comp == 'M6_vs_M4':
+                manual_delta = float(r2_dict_route.get('M6_skill_drill', 0)) - float(r2_dict_route.get('M4_full_context', 0))
+            elif comp == 'M7_vs_M4':
+                manual_delta = float(r2_dict_route.get('M7_combined', 0)) - float(r2_dict_route.get('M4_full_context', 0))
+            elif comp == 'M7_vs_M5':
+                manual_delta = float(r2_dict_route.get('M7_combined', 0)) - float(r2_dict_route.get('M5_traditional', 0))
+            else:
+                verification_status = 'NOT_VERIFIED'
+
+        elif level == 'player':
+            # P1-02 FIX: Use the row's regularization to pick the correct model pair
+            reg = str(regularization).strip().lower()
+            if reg not in ('linear', 'ridge'):
+                verification_status = 'NOT_VERIFIED'
+            else:
+                a_key = f'A_traditional_{reg}'
+                if comp == 'C_vs_A':
+                    c_key = f'C_combined_{reg}'
+                elif comp == 'C_reduced_vs_A':
+                    c_key = f'C_combined_reduced_{reg}'
+                else:
+                    verification_status = 'NOT_VERIFIED'
+                    c_key = None
+
+                if c_key is not None:
+                    if a_key in r2_dict_player and c_key in r2_dict_player:
+                        manual_delta = float(r2_dict_player[c_key]) - float(r2_dict_player[a_key])
+                    else:
+                        # P1-02 FIX: If a model is missing, mark NOT_VERIFIED
+                        verification_status = 'NOT_VERIFIED'
+        else:
+            verification_status = 'NOT_VERIFIED'
+
+        # Determine verification result
+        if verification_status is not None:
+            delta_match = verification_status
+        elif manual_delta is None:
+            delta_match = 'INSUFFICIENT_DATA'
+        else:
+            delta_match = abs(manual_delta - float(delta_r2)) < 0.001
 
         results.append({
             'comparison': comp,
             'level': level,
+            'regularization': regularization,
             'delta_r2': delta_r2,
             'manual_delta_r2': manual_delta,
             'delta_verified': delta_match,

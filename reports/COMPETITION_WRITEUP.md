@@ -99,10 +99,10 @@ All 12 player-level model variants produce negative R². Best: A_traditional_rid
 
 | Comparison | ΔR² | Wilcoxon p | Interpretation |
 |------------|------|------------|----------------|
-| C vs A (linear) | -1.306 | N/A | Combined does NOT add value |
-| C vs A (ridge) | -1.394 | N/A | Combined does NOT add value |
+| C vs A (linear) | -1.306 | 0.0112 | Combined does NOT add value |
+| C vs A (ridge) | -1.394 | 0.0039 | Combined does NOT add value |
 
-**This is a negative finding**: Adding Combine-derived features consistently reduces predictive performance at both route and player levels. The TERI c5 condition (ΔR² > 0.02 AND Wilcoxon p < 0.05) is NOT MET.
+**This is a negative finding**: Adding Combine-derived features consistently reduces predictive performance at both route and player levels. Although Wilcoxon p-values are statistically significant (p < 0.05), the ΔR² values are strongly negative (well below the +0.02 threshold), meaning the combined model performs *worse* than the traditional-only model. The TERI c5 condition (ΔR² > 0.02 AND Wilcoxon p < 0.05) is NOT MET because the ΔR² criterion fails.
 
 ### Drill-to-Route Mapping
 
@@ -131,7 +131,7 @@ TERI (Tight End Route Intelligence) requires 6 conditions. Current status: **4/6
 | c2 Drill-route mapping | MET | 6 Strong Matches with paired CI |
 | c3 Year stability | NOT MET | 12/36 EQUIVALENT (need ≥50%) |
 | c4 Model performance | MET | Route-level M4 R²=0.222 > 0 |
-| c5 Incremental value | NOT MET | Player-level C vs A: ΔR²=-1.306, Wilcoxon p=N/A |
+| c5 Incremental value | NOT MET | Player-level C vs A: ΔR²=-1.306 (linear, Wilcoxon p=0.0112), ΔR²=-1.394 (ridge, Wilcoxon p=0.0039); ΔR² < 0.02 threshold |
 | c6 Sample size | MET | 24 players (≥30 routes + valid sep), 6,983 separation observations |
 
 Note: c6 uses 24 players meeting the formal threshold (≥30 routes AND valid separation mean), distinct from the 23-player common model sample and the 32-player route-level sample.

@@ -544,3 +544,160 @@ class TestTOSTFormulaConsistency:
         g2 = np.array([100.0, 100.0, 100.0, 100.0, 100.0])
         result, _, _, _, _ = tost_equivalence_test(g1, g2, 0.1)
         assert result == 'NOT EQUIVALENT'
+
+
+# ============================================================
+# P1-02: Linear/Ridge separate verification regression tests
+# ============================================================
+
+class TestIncrementalValueLinearRidgeSeparation:
+    """P1-02 FIX: Verify that Linear and Ridge models are verified separately,
+    not mixed. The old code took the max delta across both regularization types,
+    causing false verification failures."""
+
+    def _make_test_csvs(self):
+        """Create test CSVs with known Linear/Ridge values where mixing would fail."""
+        # Player-level model comparison with distinct Linear and Ridge R² values
+        mc = pd.DataFrame([
+            {'model': 'A_traditional_linear', 'r2': -0.272, 'mae': 0.26, 'rmse': 0.35,
+             'n_players': 23, 'n_features': 8},
+            {'model': 'A_traditional_ridge', 'r2': -0.107, 'mae': 0.25, 'rmse': 0.32,
+             'n_players': 23, 'n_features': 8},
+            {'model': 'C_combined_linear', 'r2': -1.578, 'mae': 0.42, 'rmse': 0.49,
+             'n_players': 23, 'n_features': 108},
+            {'model': 'C_combined_ridge', 'r2': -1.501, 'mae': 0.41, 'rmse': 0.49,
+             'n_players': 23, 'n_features': 108},
+            {'model': 'C_combined_reduced_linear', 'r2': -1.326, 'mae': 0.37, 'rmse': 0.47,
+             'n_players': 23, 'n_features': 16},
+            {'model': 'C_combined_reduced_ridge', 'r2': -0.194, 'mae': 0.27, 'rmse': 0.34,
+             'n_players': 23, 'n_features': 16},
+        ])
+        # Route-level model results
+        rl = pd.DataFrame([
+            {'model': 'M4_full_context', 'r2': 0.222, 'mae': 1.58, 'rmse': 2.08,
+             'n_plays': 6527, 'n_players': 32, 'n_features': 28},
+            {'model': 'M5_traditional', 'r2': 0.214, 'mae': 1.59, 'rmse': 2.09,
+             'n_plays': 6527, 'n_players': 32, 'n_features': 36},
+            {'model': 'M6_skill_drill', 'r2': 0.161, 'mae': 1.61, 'rmse': 2.16,
+             'n_plays': 6527, 'n_players': 32, 'n_features': 128},
+            {'model': 'M7_combined', 'r2': 0.160, 'mae': 1.61, 'rmse': 2.16,
+             'n_plays': 6527, 'n_players': 32, 'n_features': 136},
+        ])
+        # Incremental value with separate Linear and Ridge rows
+        iv = pd.DataFrame([
+            {'comparison': 'C_vs_A', 'level': 'player', 'regularization': 'linear',
+             'delta_r2': -1.306, 'delta_mae': -0.16, 'wilcoxon_stat': 56.0,
+             'p_value': 0.0112, 'interpretation': 'NOT significant'},
+            {'comparison': 'C_vs_A', 'level': 'player', 'regularization': 'ridge',
+             'delta_r2': -1.394, 'delta_mae': -0.16, 'wilcoxon_stat': 46.0,
+             'p_value': 0.0039, 'interpretation': 'NOT significant'},
+            {'comparison': 'C_reduced_vs_A', 'level': 'player', 'regularization': 'linear',
+             'delta_r2': -1.054, 'delta_mae': -0.11, 'wilcoxon_stat': '',
+             'p_value': '', 'interpretation': 'NOT significant'},
+            {'comparison': 'C_reduced_vs_A', 'level': 'player', 'regularization': 'ridge',
+             'delta_r2': -0.087, 'delta_mae': -0.02, 'wilcoxon_stat': '',
+             'p_value': '', 'interpretation': 'NOT significant'},
+            {'comparison': 'M5_vs_M4', 'level': 'route', 'regularization': 'ridge',
+             'delta_r2': -0.008, 'delta_mae': '', 'wilcoxon_stat': '',
+             'p_value': '', 'interpretation': 'NOT significant'},
+            {'comparison': 'M6_vs_M4', 'level': 'route', 'regularization': 'ridge',
+             'delta_r2': -0.061, 'delta_mae': '', 'wilcoxon_stat': '',
+             'p_value': '', 'interpretation': 'NOT significant'},
+            {'comparison': 'M7_vs_M4', 'level': 'route', 'regularization': 'ridge',
+             'delta_r2': -0.062, 'delta_mae': '', 'wilcoxon_stat': '',
+             'p_value': '', 'interpretation': 'NOT significant'},
+            {'comparison': 'M7_vs_M5', 'level': 'route', 'regularization': 'ridge',
+             'delta_r2': -0.054, 'delta_mae': '', 'wilcoxon_stat': '',
+             'p_value': '', 'interpretation': 'NOT significant'},
+        ])
+        return {'model_comparison': mc, 'route_level_model_results': rl,
+                'incremental_value': iv}
+
+    def test_linear_row_verified_against_linear_model_only(self):
+        """C_vs_A linear row must be verified using A_traditional_linear and
+        C_combined_linear, NOT the ridge pair."""
+        from phase3_unified_results import cross_validate_incremental
+        csvs = self._make_test_csvs()
+        result = cross_validate_incremental(csvs)
+        linear_row = result[(result['comparison'] == 'C_vs_A') &
+                            (result['regularization'] == 'linear')].iloc[0]
+        # Linear delta: -1.578 - (-0.272) = -1.306
+        assert linear_row['delta_verified'] == True, \
+            f"Linear C_vs_A should be True, got manual_delta={linear_row['manual_delta_r2']}"
+        assert abs(linear_row['manual_delta_r2'] - (-1.306)) < 0.001
+
+    def test_ridge_row_verified_against_ridge_model_only(self):
+        """C_vs_A ridge row must be verified using A_traditional_ridge and
+        C_combined_ridge, NOT the linear pair."""
+        from phase3_unified_results import cross_validate_incremental
+        csvs = self._make_test_csvs()
+        result = cross_validate_incremental(csvs)
+        ridge_row = result[(result['comparison'] == 'C_vs_A') &
+                           (result['regularization'] == 'ridge')].iloc[0]
+        # Ridge delta: -1.501 - (-0.107) = -1.394
+        assert ridge_row['delta_verified'] == True, \
+            f"Ridge C_vs_A should be True, got manual_delta={ridge_row['manual_delta_r2']}"
+        assert abs(ridge_row['manual_delta_r2'] - (-1.394)) < 0.001
+
+    def test_linear_and_ridge_not_mixed(self):
+        """If we swap the ridge delta_r2 to match the linear value,
+        the ridge verification MUST fail. This detects the old mixing bug."""
+        from phase3_unified_results import cross_validate_incremental
+        csvs = self._make_test_csvs()
+        # Sabotage: set ridge delta_r2 to the linear value (-1.306)
+        csvs['incremental_value'].loc[
+            (csvs['incremental_value']['comparison'] == 'C_vs_A') &
+            (csvs['incremental_value']['regularization'] == 'ridge'),
+            'delta_r2'] = -1.306  # This is the LINEAR value, not ridge
+        result = cross_validate_incremental(csvs)
+        ridge_row = result[(result['comparison'] == 'C_vs_A') &
+                           (result['regularization'] == 'ridge')].iloc[0]
+        # Ridge manual_delta should be -1.394, but delta_r2 is now -1.306
+        assert ridge_row['delta_verified'] == False, \
+            "Ridge row with linear delta_r2 should FAIL verification, " \
+            f"got manual_delta={ridge_row['manual_delta_r2']}, delta_r2={ridge_row['delta_r2']}"
+
+    def test_c_reduced_vs_a_linear_and_ridge_separate(self):
+        """C_reduced_vs_A must also verify Linear and Ridge separately."""
+        from phase3_unified_results import cross_validate_incremental
+        csvs = self._make_test_csvs()
+        result = cross_validate_incremental(csvs)
+        linear_row = result[(result['comparison'] == 'C_reduced_vs_A') &
+                            (result['regularization'] == 'linear')].iloc[0]
+        ridge_row = result[(result['comparison'] == 'C_reduced_vs_A') &
+                           (result['regularization'] == 'ridge')].iloc[0]
+        # Linear: -1.326 - (-0.272) = -1.054
+        assert linear_row['delta_verified'] == True
+        assert abs(linear_row['manual_delta_r2'] - (-1.054)) < 0.001
+        # Ridge: -0.194 - (-0.107) = -0.087
+        assert ridge_row['delta_verified'] == True
+        assert abs(ridge_row['manual_delta_r2'] - (-0.087)) < 0.001
+
+    def test_regularization_field_preserved_in_output(self):
+        """The output must include the regularization field to prevent
+        future mixing confusion."""
+        from phase3_unified_results import cross_validate_incremental
+        csvs = self._make_test_csvs()
+        result = cross_validate_incremental(csvs)
+        assert 'regularization' in result.columns, \
+            "Output must preserve regularization field"
+
+    def test_missing_model_marks_not_verified(self):
+        """If a model is missing from model_comparison, the row should be
+        marked NOT_VERIFIED, not crash."""
+        from phase3_unified_results import cross_validate_incremental
+        csvs = self._make_test_csvs()
+        # Remove C_combined_ridge
+        csvs['model_comparison'] = csvs['model_comparison'][
+            csvs['model_comparison']['model'] != 'C_combined_ridge']
+        result = cross_validate_incremental(csvs)
+        ridge_row = result[(result['comparison'] == 'C_vs_A') &
+                           (result['regularization'] == 'ridge')].iloc[0]
+        assert ridge_row['delta_verified'] == 'NOT_VERIFIED'
+
+    def test_all_8_rows_present(self):
+        """Output should have exactly 8 rows matching incremental_value.csv."""
+        from phase3_unified_results import cross_validate_incremental
+        csvs = self._make_test_csvs()
+        result = cross_validate_incremental(csvs)
+        assert len(result) == 8, f"Expected 8 rows, got {len(result)}"
