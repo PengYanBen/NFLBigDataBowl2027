@@ -169,16 +169,17 @@ paradox described in the manifest's `deliverable_commit_sha_note`.
 |-------|-------|
 | Repository | https://github.com/PengYanBen/NFLBigDataBowl2027 |
 | Branch | `phase3-final-acceptance-fixes` |
-| Final commit SHA | `4dec9d39fa4854d2213fbf44c9b16a370c483256` |
-| Working tree status | dirty (uncommitted changes in this round) |
+| Final commit SHA | `d74901a90288c7a980b4ec49ef9873b02c9ac311` |
+| Working tree status | clean (after commit and push) |
 | Test result | All tests pass (see Test Results section) |
 | Test execution time | ~2.35s for git detection tests; full suite per pytest output |
 | Notebook E2E status | BLOCKED — requires Kaggle data, not available in current environment |
 | Outstanding items | Notebook E2E execution blocked on Kaggle data access |
 
-**Note**: The final commit SHA `4dec9d39fa4854d2213fbf44c9b16a370c483256` represents
-the state before the current round of Git detection fixes. After committing the fixes
-in this round, the SHA will be updated in a subsequent delivery report amendment.
+**Note**: The final commit SHA `d74901a90288c7a980b4ec49ef9873b02c9ac311` is the
+definitive delivery commit for Phase 3, including all Git detection fixes and
+regression tests. The previous commit `4dec9d39fa4854d2213fbf44c9b16a370c483256`
+did not include the returncode check fix.
 
 ---
 
