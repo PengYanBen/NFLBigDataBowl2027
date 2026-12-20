@@ -55,7 +55,7 @@ Quality control: event validation (ball_snap and pass_forward presence), duplica
 
 N=6,527 plays, 32 players. M4 is the best route-level model.
 
-![Route-Level Model Comparison](figures/fig3_model_comparison.png)
+![Route-Level Model Comparison](../outputs/figures/fig3_model_comparison.png)
 
 ### Player-Level Performance (OOF, LOPO-CV)
 
@@ -80,7 +80,7 @@ All 12 player-level model variants produce negative R². Best: A_traditional_rid
 
 Although Wilcoxon p-values are statistically significant (p < 0.05), the ΔR² values are strongly negative, meaning the combined model performs *worse* than traditional-only. The TERI c5 condition (ΔR² > 0.02 AND Wilcoxon p < 0.05) is NOT MET.
 
-![Incremental Value Analysis](figures/fig4_incremental_value.png)
+![Incremental Value Analysis](../outputs/figures/fig4_incremental_value.png)
 
 ### TERI Condition Status
 
@@ -95,7 +95,7 @@ TERI (Tight End Route Intelligence) requires 6 conditions. Current status: **4/6
 | c5 Incremental value | NOT MET | ΔR² < 0.02 threshold |
 | c6 Sample size | MET | 24 players, 6,983 separation observations |
 
-![TERI Condition Status](figures/fig5_teri_conditions.png)
+![TERI Condition Status](../outputs/figures/fig5_teri_conditions.png)
 
 ## Football Application
 

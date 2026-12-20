@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-20T16:26:00.227382",
+  "generated_at": "2026-12-20T22:59:02.610995",
   "script_version": "phase3-final-acceptance-fixes",
   "source_code_commit_sha": "unknown",
   "source_code_commit_sha_note": "Output files were generated across multiple commits (5f270f4, 63be014, 476719f). Individual file provenance cannot be accurately reconstructed. Marked as unknown.",
   "deliverable_commit_sha": "not_applicable_self_referential",
-  "deliverable_commit_sha_note": "The final delivery commit SHA cannot be embedded in this manifest because doing so would create a self-reference paradox: the commit SHA depends on the manifest content, but the manifest content would need to include the commit SHA. The actual delivery commit SHA is recorded in the release metadata / delivery report (e.g., reports/delivery_metadata.json), not in this file. At generation time, the current HEAD was 4dec9d39fa48.",
+  "deliverable_commit_sha_note": "The final delivery commit SHA cannot be embedded in this manifest because doing so would create a self-reference paradox: the commit SHA depends on the manifest content, but the manifest content would need to include the commit SHA. The actual delivery commit SHA is recorded in the release metadata / delivery report (e.g., reports/delivery_metadata.json), not in this file. At generation time, the current HEAD was d4c730cd0ac2.",
   "manifest_excluded_from_hash_list": true,
   "manifest_excluded_from_hash_list_note": "manifest.json is excluded from the files[] SHA256 list because including it would create a self-referential hash: the manifest would need to contain its own hash, which changes every time the hash is computed. All other files under outputs/ are included.",
   "working_tree_has_uncommitted_changes": true,
