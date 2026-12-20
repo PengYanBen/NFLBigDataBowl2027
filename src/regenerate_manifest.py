@@ -1,14 +1,26 @@
 """
 Regenerate manifest.json with accurate SHA256, file sizes, row/col counts.
 
-P1-01 FIX: The previous manifest was generated before commits 63be014 and 476719f,
-so file sizes and hashes were stale. This script regenerates the manifest from
-the actual files on disk.
+P1-01 FIX (round 2): Fixes three metadata issues:
+1. working_tree_has_uncommitted_changes is now dynamically detected via git,
+   not hardcoded.
+2. deliverable_commit_sha no longer uses 'pending' — instead uses
+   'not_applicable_self_referential' with a clear note explaining why the
+   final commit SHA cannot be embedded in the manifest it belongs to
+   (self-reference paradox). The actual delivery commit SHA is recorded in
+   the release metadata / delivery report, not in this file.
+3. manifest_excluded_from_hash_list field explicitly documents that
+   manifest.json is excluded from the SHA256 file list and why.
+
+P1-01 FIX (round 1): The previous manifest was generated before commits
+63be014 and 476719f, so file sizes and hashes were stale. This script
+regenerates the manifest from the actual files on disk.
 """
 
 import hashlib
 import json
 import os
+import subprocess
 import pandas as pd
 from datetime import datetime
 
@@ -56,8 +68,34 @@ def get_csv_dimensions(filepath):
         return None, None
 
 
+def detect_working_tree_status():
+    """Dynamically detect if the git working tree has uncommitted changes."""
+    try:
+        result = subprocess.run(
+            ['git', 'status', '--porcelain'],
+            capture_output=True, text=True, cwd=BASE
+        )
+        # If git status --porcelain produces any output, there are uncommitted changes
+        return len(result.stdout.strip()) > 0
+    except Exception:
+        # If git is not available or not a git repo, return None to indicate unknown
+        return None
+
+
+def get_current_commit_sha():
+    """Get the current HEAD commit SHA."""
+    try:
+        result = subprocess.run(
+            ['git', 'rev-parse', 'HEAD'],
+            capture_output=True, text=True, cwd=BASE
+        )
+        return result.stdout.strip()
+    except Exception:
+        return 'unknown'
+
+
 def collect_files():
-    """Collect all files in outputs/ directory."""
+    """Collect all files in outputs/ directory, excluding manifest.json itself."""
     files = []
     for root, dirs, filenames in os.walk(OUTPUTS):
         for fname in filenames:
@@ -98,17 +136,35 @@ def build_manifest():
         'generated_at': datetime.now().isoformat(),
         'script_version': 'phase3-final-acceptance-fixes',
         'source_code_commit_sha': 'unknown',
-        'deliverable_commit_sha': 'pending',
         'source_code_commit_sha_note': (
             'Output files were generated across multiple commits '
             '(5f270f4, 63be014, 476719f). Individual file provenance '
             'cannot be accurately reconstructed. Marked as unknown.'
         ),
+        'deliverable_commit_sha': 'not_applicable_self_referential',
         'deliverable_commit_sha_note': (
-            'Final delivery commit has not yet been created. '
-            'Will be updated after commit is made.'
+            'The final delivery commit SHA cannot be embedded in this '
+            'manifest because doing so would create a self-reference '
+            'paradox: the commit SHA depends on the manifest content, '
+            'but the manifest content would need to include the commit SHA. '
+            'The actual delivery commit SHA is recorded in the release '
+            'metadata / delivery report (e.g., reports/delivery_metadata.json), '
+            'not in this file. At generation time, the current HEAD was '
+            f'{get_current_commit_sha()[:12]}.'
         ),
-        'working_tree_has_uncommitted_changes': True,
+        'manifest_excluded_from_hash_list': True,
+        'manifest_excluded_from_hash_list_note': (
+            'manifest.json is excluded from the files[] SHA256 list because '
+            'including it would create a self-referential hash: the manifest '
+            'would need to contain its own hash, which changes every time the '
+            'hash is computed. All other files under outputs/ are included.'
+        ),
+        'working_tree_has_uncommitted_changes': detect_working_tree_status(),
+        'working_tree_status_note': (
+            'Dynamically detected at generation time via "git status --porcelain". '
+            'True means uncommitted changes exist; False means clean working tree; '
+            'null means git is unavailable or not a git repository.'
+        ),
         'data_source': '/kaggle/input/competitions/nfl-big-data-bowl-2027/nfl-big-data-bowl-2027/',
         'min_frames': 5,
         'min_route_threshold': 30,
