@@ -1,6 +1,8 @@
 # Can Combine Data Predict Tight End Route Separation?
 
-NFL Big Data Bowl 2027 competition entry. This study investigates whether NFL Combine sensor tracking data can explain or predict Tight End route separation in NFL games.
+> NFL BDB 2027 TE Data Audit — NFL Big Data Bowl 2027 competition entry
+
+This study investigates whether NFL Combine sensor tracking data can explain or predict Tight End route separation in NFL games.
 
 ## Research Question
 
@@ -19,7 +21,7 @@ To what extent can NFL Combine metrics and Skill Drill sensor data explain or pr
 - **Feature Engineering**: 10 kinematic features from Savitzky-Golay smoothed tracking frames (init_accel, peak_speed, time_to_peak, speed_loss, max_dir_change, reaccel_time, path_length, path_efficiency, duration, accel_recovery)
 - **ICC(1,1)**: Test-retest reliability with Shrout & Fleiss (1979) CI
 - **TOST Equivalence Testing**: Year-stability comparison with 10% equivalence bound
-- **Drill-to-Route Mapping**: Player-paired' bootstrap (1000 iterations) with CI-based classification
+- **Drill-to-Route Mapping**: Player-paired bootstrap (1000 iterations) with CI-based classification
 - **LOPO-CV**: Leave-One-Player-Out cross-validation with per-fold independent preprocessing
 
 ## Key Results
@@ -56,6 +58,7 @@ To what extent can NFL Combine metrics and Skill Drill sensor data explain or pr
 ├── audit_outputs/      # Data audit CSVs
 ├── data/processed/     # Processed intermediate data
 ├── archive/            # Historical research files (Phase 2/3 notebooks, reports)
+├── LICENSE             # Apache 2.0
 └── .gitignore
 ```
 
@@ -75,4 +78,4 @@ To what extent can NFL Combine metrics and Skill Drill sensor data explain or pr
 
 ## License
 
-Apache 2.0 (matching the Kaggle Notebook license)
+Apache 2.0 (see [LICENSE](LICENSE), matching the Kaggle Notebook license)
