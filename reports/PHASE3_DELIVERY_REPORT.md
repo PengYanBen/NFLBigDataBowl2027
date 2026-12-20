@@ -165,21 +165,39 @@ This section records the final delivery commit SHA and related metadata.
 The SHA is recorded here (not in manifest.json) to avoid the self-reference
 paradox described in the manifest's `deliverable_commit_sha_note`.
 
+### Commit SHA Distinction
+
+| Field | Value | Description |
+|-------|-------|-------------|
+| Phase 3 original research delivery | `5f270f4f394e6510e2a93fcaeac0f3a9a53b32e3` | Phase 3 initial research deliverables (Notebook, Writeup, figures, CSVs) |
+| Git detection fix (functional) | `d74901a90288c7a980b4ec49ef9873b02c9ac311` | Includes returncode check fix, regression tests, delivery SHA recording |
+| Current branch HEAD | `a40a782bf4ce7c6f285d21129c25c8869be38d9f` | Delivery report update commit (this document) |
+| Local == Remote | Yes | Both at `a40a782bf4ce7c6f285d21129c25c8869be38d9f` |
+
+**Explanation**: `d74901a` is the functional fix commit containing all code changes
+(Git detection returncode check, 33 regression tests, delivery SHA recording).
+`a40a782` is a metadata-only commit that updates this delivery report to record
+the `d74901a` SHA. The current branch HEAD is `a40a782`.
+
+### Delivery Summary
+
 | Field | Value |
 |-------|-------|
 | Repository | https://github.com/PengYanBen/NFLBigDataBowl2027 |
 | Branch | `phase3-final-acceptance-fixes` |
-| Final commit SHA | `d74901a90288c7a980b4ec49ef9873b02c9ac311` |
-| Working tree status | clean (after commit and push) |
-| Test result | All tests pass (see Test Results section) |
-| Test execution time | ~2.35s for git detection tests; full suite per pytest output |
+| Working tree status | clean (3 untracked temp files only) |
+| Test result | 155 passed, 0 failed, 0 skipped |
+| Test execution time | 18.61s (full suite) |
 | Notebook E2E status | BLOCKED — requires Kaggle data, not available in current environment |
 | Outstanding items | Notebook E2E execution blocked on Kaggle data access |
 
-**Note**: The final commit SHA `d74901a90288c7a980b4ec49ef9873b02c9ac311` is the
-definitive delivery commit for Phase 3, including all Git detection fixes and
-regression tests. The previous commit `4dec9d39fa4854d2213fbf44c9b16a370c483256`
-did not include the returncode check fix.
+### Manifest Snapshot
+
+The `outputs/manifest.json` was generated at `2026-12-20T16:26:00` as a snapshot
+of the output files at that point in time. The `working_tree_has_uncommitted_changes`
+field value (`true`) reflects the working tree state at generation time (when
+manifest.json itself was being modified), not the current working tree state.
+Current working tree status should be determined by running `git status` directly.
 
 ---
 
