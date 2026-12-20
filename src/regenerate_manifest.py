@@ -69,12 +69,21 @@ def get_csv_dimensions(filepath):
 
 
 def detect_working_tree_status():
-    """Dynamically detect if the git working tree has uncommitted changes."""
+    """Dynamically detect if the git working tree has uncommitted changes.
+
+    Returns:
+        True  — working tree has uncommitted changes (dirty)
+        False — working tree is clean
+        None  — git unavailable, not a git repo, or status cannot be determined
+    """
     try:
         result = subprocess.run(
             ['git', 'status', '--porcelain'],
             capture_output=True, text=True, cwd=BASE
         )
+        # Only trust stdout when the command succeeded
+        if result.returncode != 0:
+            return None
         # If git status --porcelain produces any output, there are uncommitted changes
         return len(result.stdout.strip()) > 0
     except Exception:
@@ -83,13 +92,26 @@ def detect_working_tree_status():
 
 
 def get_current_commit_sha():
-    """Get the current HEAD commit SHA."""
+    """Get the current HEAD commit SHA.
+
+    Returns:
+        SHA string — when git succeeds and output is a valid 40-char hex SHA
+        'unknown'  — when git fails, output is empty, or any exception occurs
+    """
     try:
         result = subprocess.run(
             ['git', 'rev-parse', 'HEAD'],
             capture_output=True, text=True, cwd=BASE
         )
-        return result.stdout.strip()
+        if result.returncode != 0:
+            return 'unknown'
+        sha = result.stdout.strip()
+        # A valid git SHA is 40 hex characters (or at least 7 for short form)
+        if not sha or len(sha) < 7:
+            return 'unknown'
+        # Verify it's hexadecimal
+        int(sha[:7], 16)
+        return sha
     except Exception:
         return 'unknown'
 

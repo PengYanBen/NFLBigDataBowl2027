@@ -159,6 +159,29 @@ Best: A_traditional_ridge R²=-0.1067. All negative — player-level prediction 
 
 ---
 
+## Delivery Metadata
+
+This section records the final delivery commit SHA and related metadata.
+The SHA is recorded here (not in manifest.json) to avoid the self-reference
+paradox described in the manifest's `deliverable_commit_sha_note`.
+
+| Field | Value |
+|-------|-------|
+| Repository | https://github.com/PengYanBen/NFLBigDataBowl2027 |
+| Branch | `phase3-final-acceptance-fixes` |
+| Final commit SHA | `4dec9d39fa4854d2213fbf44c9b16a370c483256` |
+| Working tree status | dirty (uncommitted changes in this round) |
+| Test result | All tests pass (see Test Results section) |
+| Test execution time | ~2.35s for git detection tests; full suite per pytest output |
+| Notebook E2E status | BLOCKED — requires Kaggle data, not available in current environment |
+| Outstanding items | Notebook E2E execution blocked on Kaggle data access |
+
+**Note**: The final commit SHA `4dec9d39fa4854d2213fbf44c9b16a370c483256` represents
+the state before the current round of Git detection fixes. After committing the fixes
+in this round, the SHA will be updated in a subsequent delivery report amendment.
+
+---
+
 ## Notebook E2E Status
 
 **BLOCKED**: The notebook requires Kaggle original data (`/kaggle/input/competitions/nfl-big-data-bowl-2027/`) which is not accessible in the current environment. The notebook code structure is complete and correct, but cannot be executed end-to-end without the original data. No attempt was made to substitute old CSV outputs as fake execution evidence.
